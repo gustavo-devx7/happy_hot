@@ -1,124 +1,38 @@
 import { NextRequest, NextResponse } from "next/server"
 import { execute } from "@/lib/db"
+import { createCaktoPayment, getCaktoOfferId } from "@/lib/cakto"
+import QRCode from "qrcode"
 
-// Configuração da API BuckPay
-const BUCKPAY_API_URL = process.env.BUCKPAY_API_URL
-const BUCKPAY_API_KEY = process.env.BUCKPAY_API_KEY
-const BUCKPAY_USER_AGENT = process.env.BUCKPAY_USER_AGENT
-
-interface CreatePixRequest {
-  name: string
-  email: string
-  amount: number
-}
-
-interface BuckPayCreateResponse {
-  id?: string
-  message?: string
-  error?: string | { message?: string }
-  pix?: {
-    qrcode_base64?: string
-    code?: string
-  }
-  data?: {
-    id?: string
-    pix?: {
-      qrcode_base64?: string
-      code?: string
-    }
-  }
-}
+type CreatePixRequest = { name?: unknown; email?: unknown; amount?: unknown; product?: unknown }
 
 export async function POST(request: NextRequest) {
   try {
-    if (!BUCKPAY_API_URL || !BUCKPAY_API_KEY || !BUCKPAY_USER_AGENT) {
-      return NextResponse.json(
-        { error: "Credenciais da API não configuradas. Configure BUCKPAY_API_URL, BUCKPAY_API_KEY e BUCKPAY_USER_AGENT." },
-        { status: 500 }
-      )
-    }
-
-    const body: CreatePixRequest = await request.json()
-
+    const body = (await request.json()) as CreatePixRequest
     const name = typeof body.name === "string" ? body.name.trim() : ""
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : ""
     const amount = Number(body.amount)
+    const product = body.product === "whatsapp" ? "whatsapp" : "content"
+    const offerId = getCaktoOfferId(amount, product)
 
-    if (!name || !email || !Number.isFinite(amount)) {
-      return NextResponse.json(
-        { error: "Dados incompletos. Informe nome, email e valor." },
-        { status: 400 }
-      )
+    if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || name.length > 255 || email.length > 255) {
+      return NextResponse.json({ error: "Informe um nome e e-mail válidos." }, { status: 400 })
     }
+    if (!offerId) return NextResponse.json({ error: "Oferta Cakto não configurada para este plano." }, { status: 500 })
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || name.length > 255 || email.length > 255) {
-      return NextResponse.json({ error: "Nome ou e-mail inválido." }, { status: 400 })
-    }
-
-    if (amount < 6 || amount > 3000) {
-      return NextResponse.json(
-        { error: "O valor do pagamento deve estar entre R$ 6,00 e R$ 3.000,00." },
-        { status: 400 }
-      )
-    }
-
-    const externalId = `pix_${Date.now()}_${Math.random().toString(36).substring(2, 12)}`
-    const response = await fetch(`${BUCKPAY_API_URL}/v1/transactions`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${BUCKPAY_API_KEY}`,
-        "User-Agent": BUCKPAY_USER_AGENT,
-      },
-      body: JSON.stringify({
-        external_id: externalId,
-        payment_method: "pix",
-        amount: Math.round(amount * 100),
-        buyer: {
-          name,
-          email,
-        },
-        postbackUrl: process.env.NEXT_PUBLIC_APP_URL 
-          ? `${process.env.NEXT_PUBLIC_APP_URL}/api/pix/webhook`
-          : undefined,
-      }),
+    const payment = await createCaktoPayment({
+      paymentMethod: "pix",
+      customer: { name, email },
+      items: [{ offerId }],
+      pixExpiresIn: 900,
     })
-
-    const contentType = response.headers.get("content-type") || ""
-    const text = await response.text()
-
-    let data: BuckPayCreateResponse | null = null
-    if (contentType.includes("application/json")) {
-      data = JSON.parse(text)
-    } else {
-      console.error("Resposta BuckPay não-JSON:", {
-        status: response.status,
-        contentType,
-        body: text.slice(0, 1000),
-      })
+    const transactionId = payment.id
+    const copyPaste = payment.pix?.qrCode || payment.pix?.qrcode || payment.pix?.copyPaste
+    if (!transactionId || !copyPaste) {
+      console.error("Resposta Cakto sem id ou código Pix:", payment)
+      return NextResponse.json({ error: "Resposta inválida da Cakto ao gerar o Pix." }, { status: 502 })
     }
+    const qrCodeBase64 = await QRCode.toDataURL(copyPaste, { width: 256, margin: 1 })
 
-    if (!response.ok) {
-      const errorMessage =
-        (data?.message || (typeof data?.error === "object" && data.error ? data.error.message : null) || (typeof data?.error === "string" ? data.error : null)) ||
-        `Erro ao criar transação PIX (status ${response.status})`
-
-      return NextResponse.json(
-        { error: errorMessage, debug: contentType.includes("application/json") ? data : text },
-        { status: response.status === 200 ? 502 : response.status }
-      )
-    }
-
-    // Mapeia a resposta da BuckPay para o formato esperado pelo frontend
-    const payload = data ?? {}
-    const pixData = payload.data?.pix || payload.pix
-    const transactionId = payload.data?.id || payload.id
-    if (!transactionId || !pixData?.code) {
-      return NextResponse.json({ error: "Resposta inválida do gateway PIX." }, { status: 502 })
-    }
-
-    // Persist pending transactions so the status endpoint can poll immediately,
-    // even before the gateway delivers its webhook.
     await execute(
       `INSERT INTO customers (email, name, transaction_id, status, amount_cents)
        VALUES ($1, $2, $3, 'pending', $4)
@@ -128,16 +42,16 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       transactionId,
-      qrCodeBase64: pixData?.qrcode_base64 || "",
-      copyPaste: pixData?.code || "",
+      qrCodeBase64,
+      copyPaste,
       amount,
+      checkoutUrl: payment.checkoutUrl || "",
     })
-
   } catch (error) {
-    console.error("Erro interno:", error)
+    console.error("Erro ao criar pagamento Cakto:", error)
     return NextResponse.json(
-      { error: "Erro interno do servidor" },
-      { status: 500 }
+      { error: error instanceof Error ? error.message : "Erro interno ao criar pagamento." },
+      { status: 502 }
     )
   }
 }

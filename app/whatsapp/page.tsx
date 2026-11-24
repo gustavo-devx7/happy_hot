@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import "./whatsapp.css";
 import Image from 'next/image'
+import CaktoCardForm from "@/components/cakto-card-form";
 
 type ChatMessage =
   | { id: number; time: string; kind: "text"; text: string; sent?: boolean }
@@ -179,6 +180,7 @@ export default function WhatsappPage() {
   const [transactionId, setTransactionId] = useState("");
   const [copied, setCopied] = useState(false);
   const [paid, setPaid] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<"pix" | "card">("pix");
   const messagesRef = useRef<HTMLDivElement>(null);
   const nextId = useRef(1);
   const playbackRun = useRef(0);
@@ -268,13 +270,14 @@ export default function WhatsappPage() {
     const completed = await revealMessages(paymentScript, run);
     if (completed && playbackRun.current === run) {
       setStage("payment");
+      setPaymentMethod("pix");
       setPixStep("form");
     }
     if (playbackRun.current === run) setBusy(false);
   }
 
-  async function createPix(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function createPix(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault();
     if (!selectedBonus) return;
     setError("");
     setPixStep("loading");
@@ -286,6 +289,7 @@ export default function WhatsappPage() {
           name: name.trim(),
           email: email.trim(),
           amount: selectedBonus.amount,
+          product: "whatsapp",
         }),
       });
       const data = await response.json();
@@ -414,7 +418,7 @@ export default function WhatsappPage() {
           )}
 
           {pixStep === "form" && (
-            <form className="wa-pix-form" onSubmit={createPix}>
+            <div className="wa-pix-form">
               <strong>
                 Gerar Pix
                 {selectedBonus
@@ -443,9 +447,21 @@ export default function WhatsappPage() {
                   required
                 />
               </label>
-              <button type="submit">Gerar código Pix</button>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                <button type="button" onClick={() => setPaymentMethod("pix")} style={{ opacity: paymentMethod === "pix" ? 1 : 0.55 }}>Pix</button>
+                <button type="button" onClick={() => setPaymentMethod("card")} style={{ opacity: paymentMethod === "card" ? 1 : 0.55 }}>Cartão</button>
+              </div>
+              {paymentMethod === "pix" ? (
+                <button type="button" onClick={() => void createPix()}>Gerar código Pix</button>
+              ) : name.trim().length >= 3 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? (
+                <CaktoCardForm name={name.trim()} email={email.trim()} amount={selectedBonus.amount} product="whatsapp" onSuccess={(id, isPaid) => {
+                  setTransactionId(id);
+                  setPaid(isPaid);
+                  setPixStep("pix");
+                }} />
+              ) : <small>Informe seu nome e e-mail para continuar com o cartão.</small>}
               <small>Seus dados são usados para criar o pagamento.</small>
-            </form>
+            </div>
           )}
           {pixStep === "loading" && (
             <div className="wa-payment-status">
@@ -473,14 +489,16 @@ export default function WhatsappPage() {
                     : ""}
                 </strong>
               )}
-              <label htmlFor="wa-pix-code">Código Pix</label>
-              <textarea id="wa-pix-code" value={pixCode} readOnly rows={3} />
-              <button onClick={copyPix} type="button">
-                <Check size={15} />
-                {copied ? "Código copiado!" : "Copiar o código"}
-              </button>
+              {paymentMethod === "pix" && <>
+                <label htmlFor="wa-pix-code">Código Pix</label>
+                <textarea id="wa-pix-code" value={pixCode} readOnly rows={3} />
+                <button onClick={copyPix} type="button">
+                  <Check size={15} />
+                  {copied ? "Código copiado!" : "Copiar o código"}
+                </button>
+              </>}
               {error && <small className="wa-copy-error">{error}</small>}
-              {!paid && <small>Aguardando confirmação do pagamento…</small>}
+              {!paid && <small>{paymentMethod === "card" ? "Cartão enviado. Aguardando confirmação do pagamento…" : "Aguardando confirmação do pagamento…"}</small>}
             </div>
           )}
           <div className="wa-flow-hint">
@@ -489,7 +507,7 @@ export default function WhatsappPage() {
               ? "Escolha uma opção para continuar"
               : stage === "bonus"
                 ? "Escolha seu bônus"
-                : "Pagamento seguro via Pix"}
+                : paymentMethod === "card" ? "Pagamento seguro via cartao" : "Pagamento seguro via Pix"}
           </div>
         </div>
 

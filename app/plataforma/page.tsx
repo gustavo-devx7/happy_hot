@@ -4,18 +4,25 @@ import VitrineClient, { type Modelo } from "./vitrine-client"
 
 export const dynamic = "force-dynamic"
 
+type ModelProfileRow = {
+  id: number
+  name: string
+  slug: string
+  handle: string
+  cover_image: string
+  photo_count: number
+  video_count: number
+}
+
 export default async function PlataformaPage() {
-  await ensureModelProfilesTable()
-  const rows = await query<{
-    id: number
-    name: string
-    slug: string
-    handle: string
-    cover_image: string
-    photo_count: number
-    video_count: number
-  }>(`SELECT id, name, slug, handle, cover_image, photo_count, video_count
-      FROM model_profiles WHERE is_published = TRUE ORDER BY created_at DESC`)
+  let rows: ModelProfileRow[] = []
+  try {
+    await ensureModelProfilesTable()
+    rows = await query<ModelProfileRow>(`SELECT id, name, slug, handle, cover_image, photo_count, video_count
+        FROM model_profiles WHERE is_published = TRUE ORDER BY created_at DESC`)
+  } catch (error) {
+    console.error("Nao foi possivel carregar as modelos cadastradas:", error)
+  }
 
   const models: Modelo[] = [{
     id: -1,

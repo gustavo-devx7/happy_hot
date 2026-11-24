@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useMemo, useRef, useState } from "react"
 import LazyVideo from "@/components/lazy-video"
+import CaktoCardForm from "@/components/cakto-card-form"
 import "./conteudo.css"
 
 type Post = {
@@ -38,7 +39,8 @@ export default function PrivacyPage() {
 
     // PIX Modal states
     const [pixModalOpen, setPixModalOpen] = useState(false)
-    const [pixStep, setPixStep] = useState<"form" | "loading" | "bank" | "pix" | "success" | "error">("form")
+    const [pixStep, setPixStep] = useState<"form" | "loading" | "bank" | "pix" | "success" | "card-pending" | "error">("form")
+    const [paymentMethod, setPaymentMethod] = useState<"pix" | "card">("pix")
     const [bankSearch, setBankSearch] = useState("")
     const [pixCopied, setPixCopied] = useState(false)
     const [showPixQr, setShowPixQr] = useState(true)
@@ -66,6 +68,7 @@ export default function PrivacyPage() {
     }, [])
 
     const abrirPixDireto = (planLabel: string, amount: number) => {
+        setPaymentMethod("pix")
         setPixPlanLabel(planLabel)
         setPixAmount(amount)
         setPixFormName("")
@@ -106,6 +109,7 @@ export default function PrivacyPage() {
                 name: pixFormName.trim(),
                 email: pixFormEmail.trim(),
                 amount: pixAmount,
+                product: "content",
             }),
         })
             .then(async (response) => {
@@ -182,7 +186,7 @@ export default function PrivacyPage() {
     }
 
     useEffect(() => {
-        if (!pixTransactionId || pixStep !== "pix") return
+        if (!pixTransactionId || (pixStep !== "pix" && pixStep !== "card-pending")) return
 
         const checkStatus = async () => {
             try {
@@ -568,6 +572,11 @@ export default function PrivacyPage() {
 
                             {pixStep === "form" && (
                                 <div className="pix-form">
+                                    <p className="pix-form-desc">Escolha como deseja pagar e confirme seus dados.</p>
+                                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 14 }}>
+                                        <button type="button" onClick={() => setPaymentMethod("pix")} className="pix-submit" style={{ opacity: paymentMethod === "pix" ? 1 : 0.55 }}>Pix</button>
+                                        <button type="button" onClick={() => setPaymentMethod("card")} className="pix-submit" style={{ opacity: paymentMethod === "card" ? 1 : 0.55 }}>Cartão</button>
+                                    </div>
                                     <p className="pix-form-desc">Confirme seus dados para gerar o PIX 🔒</p>
                                     <div className="pix-field">
                                         <label>Nome completo</label>
@@ -593,10 +602,12 @@ export default function PrivacyPage() {
                                         />
                                         {pixFormEmailError && <span className="pix-error">{pixFormEmailError}</span>}
                                     </div>
-                                    <button onClick={confirmarDadosEGerarPix} className="pix-submit">Gerar PIX →</button>
+                                    {paymentMethod === "pix" ? (<button onClick={confirmarDadosEGerarPix} className="pix-submit">Gerar PIX</button>) : pixFormName.trim().length >= 3 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(pixFormEmail.trim()) ? (<CaktoCardForm name={pixFormName.trim()} email={pixFormEmail.trim()} amount={pixAmount} product="content" onSuccess={(transactionId, paid) => { setPixTransactionId(transactionId); setPixStep(paid ? "success" : "card-pending") }} />) : <p className="pix-disclaimer">Informe seu nome e e-mail para continuar com o cartão.</p>}
                                     <p className="pix-disclaimer">🔒 Dados usados apenas para emissão do pagamento</p>
                                 </div>
                             )}
+
+                            {pixStep === "card-pending" && (<div className="pix-waiting" style={{ padding: 28, textAlign: "center" }}><div className="pix-blink" /><span>Pagamento enviado. Aguardando a confirmação da Cakto...</span></div>)}
 
                             {pixStep === "loading" && (
                                 <div className="pix-loading">

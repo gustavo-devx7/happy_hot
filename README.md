@@ -1,13 +1,13 @@
 # Happy Hot
 
-Plataforma Next.js com vitrine de conteúdo, pagamento via PIX, registro do pagamento no banco e área privada protegida por sessão.
+Plataforma Next.js com vitrine de conteúdo, pagamento via Pix ou cartão pela Cakto, registro do pagamento no banco e área privada protegida por sessão.
 
 ## Visão Geral
 
 O projeto foi pensado para este fluxo:
 
 1. O usuário acessa a landing.
-2. Escolhe uma oferta e gera um PIX.
+2. Escolhe uma oferta e paga via Pix ou cartao.
 3. O pagamento é criado via API.
 4. O webhook confirma o pagamento.
 5. O gateway entrega a comunicação do pagamento.
@@ -35,6 +35,7 @@ O projeto foi pensado para este fluxo:
 - `/api/auth/login` - cria sessão do cliente
 - `/api/auth/logout` - encerra sessão
 - `/api/pix/create` - cria cobrança PIX
+- `/api/card/create` - tokeniza e cria cobrança no cartão via Cakto
 - `/api/pix/status/[transactionId]` - consulta status do pagamento
 - `/api/pix/webhook` - recebe confirmação do gateway
 
@@ -69,14 +70,26 @@ Crie um `.env` (já incluído como modelo no projeto) e preencha os valores:
 NEON_URL=postgresql://usuario:senha@host.neon.tech/database?sslmode=require
 SESSION_SECRET=
 
-BUCKPAY_API_URL=https://...
-BUCKPAY_API_KEY=sua-chave-da-buckpay
-BUCKPAY_USER_AGENT=HappyHot/1.0
+CAKTO_CLIENT_ID=client_id_da_cakto
+CAKTO_CLIENT_SECRET=client_secret_da_cakto
+NEXT_PUBLIC_CAKTO_CLIENT_ID=client_id_da_cakto
+CAKTO_WEBHOOK_SECRET=segredo_do_webhook_cakto
+
+# IDs das ofertas Cakto para cada preço exibido no checkout
+CAKTO_OFFER_CONTENT_1990=id_da_oferta_conteudo_19_90
+CAKTO_OFFER_CONTENT_2990=id_da_oferta_conteudo_29_90
+CAKTO_OFFER_CONTENT_3490=id_da_oferta_conteudo_34_90
+CAKTO_OFFER_CONTENT_6990=id_da_oferta_conteudo_69_90
+CAKTO_OFFER_WHATSAPP_1990=id_da_oferta_whatsapp_19_90
+CAKTO_OFFER_WHATSAPP_2990=id_da_oferta_whatsapp_29_90
+CAKTO_OFFER_WHATSAPP_3490=id_da_oferta_whatsapp_34_90
 
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
 
 Em produção, configure as mesmas variáveis no painel da Vercel. O `SESSION_SECRET` deve ser um valor aleatório longo e o `NEXT_PUBLIC_APP_URL` deve apontar para o domínio público final.
+
+O mesmo `CAKTO_CLIENT_ID` é usado pelo SDK do navegador; o valor pode ser público, mas o `CAKTO_CLIENT_SECRET` deve permanecer somente no servidor. Gere uma chave Cakto com os escopos de pagamentos e tokenização de cartão. Cadastre um webhook para o evento `purchase_approved`, cobrindo os produtos das ofertas, com URL `https://seu-dominio/api/pix/webhook`; salve o segredo gerado em `CAKTO_WEBHOOK_SECRET`. Configure os IDs das ofertas por preço e por origem (`CONTENT` e `WHATSAPP`) para que cada checkout aponte ao produto correto.
 
 ## Rodando Localmente
 
@@ -111,8 +124,9 @@ O deploy principal está pensado para Vercel.
 Antes de publicar, confirme:
 
 - `NEXT_PUBLIC_APP_URL` com o domínio final
-- webhook do gateway apontando para `/api/pix/webhook`
-- variáveis do Neon/PostgreSQL e da BuckPay configuradas
+- webhook Cakto apontando para `/api/pix/webhook` e evento `purchase_approved` habilitado
+- credenciais Cakto e IDs das quatro ofertas configurados
+- variáveis do Neon/PostgreSQL configuradas
 - gateway de pagamento configurado
 - execute `node scripts/setup-db.js` uma vez para aplicar a migração que permite pagamentos recorrentes por e-mail
 
