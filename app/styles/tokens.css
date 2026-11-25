@@ -1,0 +1,13 @@
+/* Tokens de design das áreas internas (/entrar e /plataforma). Prefixo --hh- para não colidir com o resto. */
+:root {
+  --hh-base: #150b1b;
+  --hh-surface: #20112a;
+  --hh-line: #3b2849;
+  --hh-text: #f5eff8;
+  --hh-muted: #b9a9c4;
+  --hh-violet: #8a1bb5;
+  --hh-violet-hover: #9d2bc9;
+  --hh-accent: #e0a6f5;
+  --hh-danger: #ff9aa6;
+  --hh-radius: 12px;
+}
