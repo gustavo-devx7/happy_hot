@@ -2,17 +2,17 @@ import { randomUUID } from "node:crypto"
 
 const API_BASE = "https://api.cakto.com.br/public_api"
 
-type CaktoTokenResponse = { access_token?: string; expires_in?: number; error?: string; detail?: string; message?: string }
+type CaktoTokenResponse = { access_token?: string; expires_in?: number; scope?: string; error?: string; detail?: string; message?: string }
 type CaktoResponse = {
   id?: string
   status?: string
   detail?: string
   error?: string
-  pix?: { qrCode?: string; qrcode?: string; copyPaste?: string }
+  pix?: { qrCode?: string; qrcode?: string; copyPaste?: string; expirationDate?: string }
   checkoutUrl?: string
 }
 
-let cachedToken: { value: string; expiresAt: number } | null = null
+let cachedToken: { value: string; expiresAt: number; scope?: string } | null = null
 
 export function getCaktoOfferId(amount: number, product: "content" | "whatsapp" = "content") {
   const cents = Math.round(amount * 100)
@@ -39,12 +39,19 @@ export async function getCaktoAccessToken() {
     console.error("Erro de autenticação da API Cakto:", response.status, data)
     throw new Error(data.detail || data.message || data.error || `A Cakto recusou a autenticação (HTTP ${response.status}).`)
   }
-  cachedToken = { value: data.access_token, expiresAt: Date.now() + (data.expires_in ?? 3600) * 1000 }
+  console.info("Escopos concedidos pela Cakto:", data.scope || "não informados")
+  cachedToken = { value: data.access_token, expiresAt: Date.now() + (data.expires_in ?? 3600) * 1000, scope: data.scope }
   return data.access_token
 }
 
 export async function createCaktoPayment(payload: Record<string, unknown>) {
   const token = await getCaktoAccessToken()
+  const grantedScopes = cachedToken?.scope?.split(/\s+/) ?? []
+  const missingScopes = ["write", "payments"].filter((scope) => !grantedScopes.includes(scope))
+  if (cachedToken?.scope && missingScopes.length > 0) {
+    throw new Error(`A chave da Cakto não possui os escopos necessários: ${missingScopes.join(", ")}.`)
+  }
+
   const response = await fetch(`${API_BASE}/payments/`, {
     method: "POST",
     headers: {

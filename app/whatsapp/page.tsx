@@ -25,6 +25,7 @@ import {
 import "./whatsapp.css";
 import Image from 'next/image'
 import CaktoCardForm from "@/components/cakto-card-form";
+import { formatBrazilianPhone, formatCpf, getCaktoFingerprint, isValidCpf, normalizeBrazilianPhone } from "@/lib/cakto-client";
 
 type ChatMessage =
   | { id: number; time: string; kind: "text"; text: string; sent?: boolean }
@@ -175,6 +176,8 @@ export default function WhatsappPage() {
   >(null);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [cpf, setCpf] = useState("");
   const [error, setError] = useState("");
   const [pixCode, setPixCode] = useState("");
   const [transactionId, setTransactionId] = useState("");
@@ -279,6 +282,18 @@ export default function WhatsappPage() {
   async function createPix(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
     if (!selectedBonus) return;
+    if (name.trim().length < 3 || name.trim().length > 100 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError("Informe seu nome completo e um e-mail válido.");
+      return;
+    }
+    if (!normalizeBrazilianPhone(phone)) {
+      setError("Informe um celular válido com DDD.");
+      return;
+    }
+    if (!isValidCpf(cpf)) {
+      setError("Informe um CPF válido.");
+      return;
+    }
     setError("");
     setPixStep("loading");
     try {
@@ -288,6 +303,9 @@ export default function WhatsappPage() {
         body: JSON.stringify({
           name: name.trim(),
           email: email.trim(),
+          phone,
+          cpf,
+          fingerprint: getCaktoFingerprint(),
           amount: selectedBonus.amount,
           product: "whatsapp",
         }),
@@ -447,6 +465,17 @@ export default function WhatsappPage() {
                   required
                 />
               </label>
+              {paymentMethod === "pix" && <>
+                <label>
+                  Celular com DDD
+                  <input type="tel" inputMode="tel" autoComplete="tel" placeholder="(11) 99999-9999" value={phone} onChange={(event) => setPhone(formatBrazilianPhone(event.target.value))} maxLength={15} required />
+                </label>
+                <label>
+                  CPF
+                  <input inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" value={cpf} onChange={(event) => setCpf(formatCpf(event.target.value))} maxLength={14} required />
+                </label>
+                {error && <small className="wa-copy-error">{error}</small>}
+              </>}
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
                 <button type="button" onClick={() => setPaymentMethod("pix")} style={{ opacity: paymentMethod === "pix" ? 1 : 0.55 }}>Pix</button>
                 <button type="button" onClick={() => setPaymentMethod("card")} style={{ opacity: paymentMethod === "card" ? 1 : 0.55 }}>Cartão</button>

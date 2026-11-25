@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import LazyVideo from "@/components/lazy-video"
 import CaktoCardForm from "@/components/cakto-card-form"
+import { formatBrazilianPhone, formatCpf, getCaktoFingerprint, isValidCpf, normalizeBrazilianPhone } from "@/lib/cakto-client"
 import "./conteudo.css"
 
 type Post = {
@@ -48,8 +49,12 @@ export default function PrivacyPage() {
     const [pixAmount, setPixAmount] = useState(0)
     const [pixFormName, setPixFormName] = useState("")
     const [pixFormEmail, setPixFormEmail] = useState("")
+    const [pixFormPhone, setPixFormPhone] = useState("")
+    const [pixFormCpf, setPixFormCpf] = useState("")
     const [pixFormNameError, setPixFormNameError] = useState("")
     const [pixFormEmailError, setPixFormEmailError] = useState("")
+    const [pixFormPhoneError, setPixFormPhoneError] = useState("")
+    const [pixFormCpfError, setPixFormCpfError] = useState("")
     const [pixCode, setPixCode] = useState("")
     const [pixQrUrl, setPixQrUrl] = useState("")
     const [pixTransactionId, setPixTransactionId] = useState("")
@@ -73,8 +78,12 @@ export default function PrivacyPage() {
         setPixAmount(amount)
         setPixFormName("")
         setPixFormEmail("")
+        setPixFormPhone("")
+        setPixFormCpf("")
         setPixFormNameError("")
         setPixFormEmailError("")
+        setPixFormPhoneError("")
+        setPixFormCpfError("")
         setPixStep("form")
         setPixModalOpen(true)
     }
@@ -83,6 +92,8 @@ export default function PrivacyPage() {
         let ok = true
         setPixFormNameError("")
         setPixFormEmailError("")
+        setPixFormPhoneError("")
+        setPixFormCpfError("")
 
         if (!pixFormName || pixFormName.length < 3 || pixFormName.length > 100) {
             setPixFormNameError("Informe seu nome completo.")
@@ -92,6 +103,16 @@ export default function PrivacyPage() {
         const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
         if (!pixFormEmail || !emailRe.test(pixFormEmail) || pixFormEmail.length > 255) {
             setPixFormEmailError("Informe um e-mail válido.")
+            ok = false
+        }
+
+        if (!normalizeBrazilianPhone(pixFormPhone)) {
+            setPixFormPhoneError("Informe um celular válido com DDD.")
+            ok = false
+        }
+
+        if (!isValidCpf(pixFormCpf)) {
+            setPixFormCpfError("Informe um CPF válido.")
             ok = false
         }
 
@@ -108,6 +129,9 @@ export default function PrivacyPage() {
             body: JSON.stringify({
                 name: pixFormName.trim(),
                 email: pixFormEmail.trim(),
+                phone: pixFormPhone,
+                cpf: pixFormCpf,
+                fingerprint: getCaktoFingerprint(),
                 amount: pixAmount,
                 product: "content",
             }),
@@ -134,9 +158,14 @@ export default function PrivacyPage() {
                 )
                 setPixStep("bank")
 
-                let remaining = 15 * 60
-                pixCountdownRef.current = window.setInterval(() => {
-                    remaining--
+                const parsedExpiration = data.expirationDate
+                    ? new Date(data.expirationDate.replace(" ", "T")).getTime()
+                    : Number.NaN
+                const expirationTime = Number.isFinite(parsedExpiration) && parsedExpiration > Date.now()
+                    ? parsedExpiration
+                    : Date.now() + 15 * 60 * 1000
+                const updateCountdown = () => {
+                    const remaining = Math.max(0, Math.ceil((expirationTime - Date.now()) / 1000))
                     const m = Math.floor(remaining / 60)
                     const s = remaining % 60
                     setPixTimer(`${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`)
@@ -144,7 +173,9 @@ export default function PrivacyPage() {
                         window.clearInterval(pixCountdownRef.current)
                         pixCountdownRef.current = null
                     }
-                }, 1000)
+                }
+                updateCountdown()
+                pixCountdownRef.current = window.setInterval(updateCountdown, 1000)
             })
             .catch((error) => {
                 setPixErrorMsg(error instanceof Error ? error.message : "Erro ao gerar PIX")
@@ -602,6 +633,18 @@ export default function PrivacyPage() {
                                         />
                                         {pixFormEmailError && <span className="pix-error">{pixFormEmailError}</span>}
                                     </div>
+                                    {paymentMethod === "pix" && <>
+                                        <div className="pix-field">
+                                            <label>Celular com DDD</label>
+                                            <input type="tel" autoComplete="tel" inputMode="tel" placeholder="(11) 99999-9999" maxLength={15} value={pixFormPhone} onChange={(e) => setPixFormPhone(formatBrazilianPhone(e.target.value))} className={pixFormPhoneError ? 'error' : ''} />
+                                            {pixFormPhoneError && <span className="pix-error">{pixFormPhoneError}</span>}
+                                        </div>
+                                        <div className="pix-field">
+                                            <label>CPF</label>
+                                            <input type="text" autoComplete="off" inputMode="numeric" placeholder="000.000.000-00" maxLength={14} value={pixFormCpf} onChange={(e) => setPixFormCpf(formatCpf(e.target.value))} className={pixFormCpfError ? 'error' : ''} />
+                                            {pixFormCpfError && <span className="pix-error">{pixFormCpfError}</span>}
+                                        </div>
+                                    </>}
                                     {paymentMethod === "pix" ? (<button onClick={confirmarDadosEGerarPix} className="pix-submit">Gerar PIX</button>) : pixFormName.trim().length >= 3 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(pixFormEmail.trim()) ? (<CaktoCardForm name={pixFormName.trim()} email={pixFormEmail.trim()} amount={pixAmount} product="content" onSuccess={(transactionId, paid) => { setPixTransactionId(transactionId); setPixStep(paid ? "success" : "card-pending") }} />) : <p className="pix-disclaimer">Informe seu nome e e-mail para continuar com o cartão.</p>}
                                     <p className="pix-disclaimer">🔒 Dados usados apenas para emissão do pagamento</p>
                                 </div>
