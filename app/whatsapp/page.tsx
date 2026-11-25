@@ -482,7 +482,7 @@ export default function WhatsappPage() {
               </div>
               {paymentMethod === "pix" ? (
                 <button type="button" onClick={() => void createPix()}>Gerar código Pix</button>
-              ) : name.trim().length >= 3 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? (
+              ) : selectedBonus && name.trim().length >= 3 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? (
                 <CaktoCardForm name={name.trim()} email={email.trim()} amount={selectedBonus.amount} product="whatsapp" onSuccess={(id, isPaid) => {
                   setTransactionId(id);
                   setPaid(isPaid);

@@ -4,6 +4,8 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import LazyVideo from "@/components/lazy-video"
 import CaktoCardForm from "@/components/cakto-card-form"
+import SvgIcone from "@/components/svg-icone"
+import { banks } from "react-bancos"
 import { formatBrazilianPhone, formatCpf, getCaktoFingerprint, isValidCpf, normalizeBrazilianPhone } from "@/lib/cakto-client"
 import "./conteudo.css"
 
@@ -191,7 +193,30 @@ export default function PrivacyPage() {
         navigator.clipboard.writeText(pixCode).then(() => setPixCopied(true)).catch(() => setPixCopied(false))
     }
 
-    const bancos = ["Nubank", "Banco Inter", "Itaú", "Bradesco", "Banco do Brasil", "Santander", "Caixa Econômica Federal", "C6 Bank", "Mercado Pago", "PicPay", "BTG Pactual", "Banco PAN", "Next", "Neon", "Will Bank", "Sicredi", "Sicoob", "Banrisul", "Banco Original", "PagBank", "iti", "Outros bancos"]
+    const bancos = ["Nubank", "Banco Inter", "Itaú", "Bradesco", "Banco do Brasil", "Santander", "Caixa Econômica Federal", "C6 Bank", "Mercado Pago", "PicPay", "BTG Pactual", "Banco PAN", "Next", "Neon", "Will Bank", "Sicredi", "Sicoob", "Banrisul", "Banco Original", "PagBank", "Outros bancos"]
+    const bancosIcones: Record<string, { nome: string; cor: string }> = {
+        "Nubank": { nome: "nubank", cor: "#820AD1" },
+        "Banco Inter": { nome: "inter", cor: "#FF7A00" },
+        "Itaú": { nome: "itau", cor: "#003399" },
+        "Bradesco": { nome: "bradesco", cor: "#CC092F" },
+        "Banco do Brasil": { nome: "bancodobrasil", cor: "#003DA5" },
+        "Santander": { nome: "santander", cor: "#EC0000" },
+        "Caixa Econômica Federal": { nome: "caixa", cor: "#0066B3" },
+        "C6 Bank": { nome: "c6bank", cor: "#171717" },
+        "Mercado Pago": { nome: "mercadopago", cor: "#009EE3" },
+        "PicPay": { nome: "picpay", cor: "#21C25E" },
+        "BTG Pactual": { nome: "btgpactual", cor: "#002D4B" },
+        "Banco PAN": { nome: "pan", cor: "#005CA9" },
+        "Next": { nome: "next", cor: "#111111" },
+        "Neon": { nome: "neon", cor: "#00AEEF" },
+        "Will Bank": { nome: "willbank", cor: "#6C1AFF" },
+        "Sicredi": { nome: "sicredi", cor: "#00A859" },
+        "Sicoob": { nome: "sicoob", cor: "#00843D" },
+        "Banrisul": { nome: "banrisul", cor: "#00549A" },
+        "Banco Original": { nome: "original", cor: "#00A859" },
+        "PagBank": { nome: "pagbank", cor: "#00A859" },
+        "Outros bancos": { nome: "banco", cor: "#6A1B9A" },
+    }
     const bancosFiltrados = bancos.filter((banco) => banco.toLowerCase().includes(bankSearch.trim().toLowerCase()))
 
     const selecionarBanco = (banco: string) => {
@@ -208,7 +233,7 @@ export default function PrivacyPage() {
             "PicPay": "com.picpay", "BTG Pactual": "com.btgpactual.digital", "Banco PAN": "br.com.bancopan",
             "Next": "com.br.next", "Neon": "com.neon", "Will Bank": "br.com.willbank", "Sicredi": "br.com.sicredi",
             "Sicoob": "br.com.sicoobnet", "Banrisul": "br.com.banrisul", "Banco Original": "br.com.original",
-            "PagBank": "br.com.uol.ps", "iti": "com.itau.iti"
+            "PagBank": "br.com.uol.ps"
         }
         const packageName = appPackages[banco]
         if (packageName && /Android/i.test(navigator.userAgent)) {
@@ -273,7 +298,7 @@ export default function PrivacyPage() {
                     <div className="top-bar">
                         <div className="top-bar-content">
                             <div className="promo-badge">
-                                ESSA PROMOÇÃO É VÁLIDA ATÉ {promoDate}
+                                ESSA PROMOÇÃƒO É VÃLIDA ATÉ {promoDate}
                             </div>
                         </div>
                     </div>
@@ -295,9 +320,9 @@ export default function PrivacyPage() {
                             <div className="cover-image">
                                 <img src="/images/banner.jpg" alt="imagem banner" className="banner" />
                                 <div className="cover-stats">
-                                    <span>📷 354</span>
-                                    <span>🎥 148</span>
-                                    <span>❤️ 20.2K</span>
+                                    <span>ðŸ“· 354</span>
+                                    <span>ðŸŽ¥ 148</span>
+                                    <span>â¤ï¸ 20.2K</span>
                                 </div>
                             </div>
 
@@ -322,16 +347,16 @@ export default function PrivacyPage() {
                         <div className="bio-section">
                             <div className="bio-container">
                                 <p className={`bio-text ${bioExpanded ? 'expanded' : ''}`}>
-                                    🔥 Mel Santos – Vazamento Exclusivo no Privacy 🔥{"\n"}
+                                    ðŸ”¥ Mel Santos â€“ Vazamento Exclusivo no Privacy ðŸ”¥{"\n"}
                                     Conteúdo premium liberado por um valor MUITO abaixo do habitual.{"\n"}
                                     Corpo escultural entregue sem filtros:{"\n"}
-                                    💦 Boquetes profundos e molhados que vão até o limite{"\n"}
-                                    🍑 Sentadas intensas, reboladas que hipnotizam{"\n"}
-                                    🔞 Gemidos reais, orgasmos sem cortes, close-ups explícitos{"\n"}
-                                    Material que era restrito aos assinantes mais fiéis… agora acessível por tempo limitado e por um preço que não vai se repetir.{"\n"}
+                                    ðŸ’¦ Boquetes profundos e molhados que vão até o limite{"\n"}
+                                    ðŸ‘ Sentadas intensas, reboladas que hipnotizam{"\n"}
+                                    ðŸ”ž Gemidos reais, orgasmos sem cortes, close-ups explícitos{"\n"}
+                                    Material que era restrito aos assinantes mais fiéisâ€¦ agora acessível por tempo limitado e por um preço que não vai se repetir.{"\n"}
                                     Não perca a chance de ver a Vivi se entregando de verdade.{"\n"}
-                                    👉 Entre agora e garanta o seu antes que volte ao valor original.{"\n"}
-                                    😈 Quantidade limitada • Acesso imediato • 100% sem censura
+                                    ðŸ‘‰ Entre agora e garanta o seu antes que volte ao valor original.{"\n"}
+                                    ðŸ˜ˆ Quantidade limitada â€¢ Acesso imediato â€¢ 100% sem censura
                                 </p>
                                 <button onClick={() => setBioExpanded(!bioExpanded)} className="bio-toggle">
                                     {bioExpanded ? 'Mostrar menos' : 'Mostrar mais'}
@@ -342,36 +367,36 @@ export default function PrivacyPage() {
                             <div className="pricing-panel">
                                 <h3 className="pricing-title">Assinaturas</h3>
                                 <div className="pricing-badges">
-                                    <span className="badge-fire">VEJA TUDO AGORA 🔥</span>
+                                    <span className="badge-fire">VEJA TUDO AGORA ðŸ”¥</span>
                                     <span className="badge-promo">Promocional</span>
                                 </div>
 
                                 <button onClick={() => abrirPixDireto('+ Vendido', 19.90)} className="btn-primary">
                                     <span className="btn-label">+ Vendido</span>
-                                    <span className="btn-price">R$ 19,90 →</span>
+                                    <span className="btn-price">R$ 19,90 â†’</span>
                                 </button>
 
-                                <div className="offer-badge">NÃO PERCA ESSA OFERTA!</div>
+                                <div className="offer-badge">NÃƒO PERCA ESSA OFERTA!</div>
 
                                 <div className="payment-info">
-                                    <span>🔒 Pagamento 100% seguro</span>
-                                    <span>•</span>
-                                    <span>⚡ Acesso imediato</span>
+                                    <span>ðŸ”’ Pagamento 100% seguro</span>
+                                    <span>â€¢</span>
+                                    <span>âš¡ Acesso imediato</span>
                                 </div>
 
                                 {/* Promotions */}
                                 <div className="promotions-section">
                                     <div onClick={() => setPromotionsOpen(!promotionsOpen)} className="promotions-header">
                                         <h4>Promoções</h4>
-                                        <span className={`arrow ${promotionsOpen ? 'open' : ''}`}>⌄</span>
+                                        <span className={`arrow ${promotionsOpen ? 'open' : ''}`}>âŒ„</span>
                                     </div>
 
                                     {promotionsOpen && (
                                         <>
                                             <button onClick={() => abrirPixDireto('Popular', 29.90)} className="btn-secondary popular">
                                                 <span className="btn-secondary-left">
-                                                    👑 <span>Popular</span>
-                                                    <span className="badge-popular">Mais popular 🔥</span>
+                                                    ðŸ‘‘ <span>Popular</span>
+                                                    <span className="badge-popular">Mais popular ðŸ”¥</span>
                                                 </span>
                                                 <span className="btn-secondary-price">R$ 29,90</span>
                                             </button>
@@ -399,9 +424,9 @@ export default function PrivacyPage() {
                             {/* Content Toggle */}
                             <div className="content-toggle">
                                 <button className="toggle-btn"><span className="toggle-count">502</span> Posts</button>
-                                <span className="toggle-dot">•</span>
+                                <span className="toggle-dot">â€¢</span>
                                 <button className="toggle-btn active"><span className="toggle-count">148</span> Videos</button>
-                                <span className="toggle-dot">•</span>
+                                <span className="toggle-dot">â€¢</span>
                                 <button className="toggle-btn"><span className="toggle-count">354</span> Fotos</button>
                             </div>
 
@@ -439,16 +464,16 @@ export default function PrivacyPage() {
                                                     autoPlay
                                                 />
 
-                                                <div className="feed-lock">🔒</div>
+                                                <div className="feed-lock">ðŸ”’</div>
                                                 <div className="feed-stats">
-                                                    <span>❤️ {67.4 + i * 10}K</span>
-                                                    <span>💬 {1.9 + i * 0.5}K</span>
+                                                    <span>â¤ï¸ {67.4 + i * 10}K</span>
+                                                    <span>ðŸ’¬ {1.9 + i * 0.5}K</span>
                                                 </div>
                                             </div>
                                             <footer className="feed-card-footer">
-                                                <span>🤍</span>
-                                                <span>💬</span>
-                                                <span>🔖</span>
+                                                <span>ðŸ¤</span>
+                                                <span>ðŸ’¬</span>
+                                                <span>ðŸ”–</span>
                                             </footer>
                                         </article>
                                     ))}
@@ -493,14 +518,14 @@ export default function PrivacyPage() {
                 <div className="footer-cta">
                     <button onClick={() => abrirPixDireto('+ Vendido', 19.90)} className="btn-primary">
                         <span className="btn-label">Veja tudo por apenas</span>
-                        <span className="btn-price">R$ 19,90 →</span>
+                        <span className="btn-price">R$ 19,90 â†’</span>
                     </button>
                 </div>
 
                 {/* Footer Links */}
                 <p className="footer-links">
                     <a href="#">Termos de Uso</a>
-                    <span>•</span>
+                    <span>â€¢</span>
                     <a href="#">Política de Privacidade</a>
                 </p>
             </main>
@@ -509,7 +534,7 @@ export default function PrivacyPage() {
             {popupActive && (
                 <div onClick={(e) => e.target === e.currentTarget && setPopupActive(false)} className="popup-overlay">
                     <div className="popup-content">
-                        <button onClick={() => setPopupActive(false)} className="popup-close">✕</button>
+                        <button onClick={() => setPopupActive(false)} className="popup-close">âœ•</button>
                         <div className="popup-cover">
                             <div className="cover-image">
                                 <img src="/images/banner.jpg" alt="imagem banner" className="banner" loading="lazy" decoding="async" />
@@ -529,15 +554,15 @@ export default function PrivacyPage() {
                                 </div>
                             </div>
                             <div className="popup-stats">
-                                <span>📷 354</span>
-                                <span>🎥 148</span>
-                                <span>❤️ 20.2K</span>
+                                <span>ðŸ“· 354</span>
+                                <span>ðŸŽ¥ 148</span>
+                                <span>â¤ï¸ 20.2K</span>
                             </div>
                         </div>
 
                         <div className="popup-body">
                             <div className="popup-inner">
-                                <h2 className="popup-title">ASSINE AGORA E OBTENHA ESTES BENEFÍCIOS</h2>
+                                <h2 className="popup-title">ASSINE AGORA E OBTENHA ESTES BENEFÃCIOS</h2>
                             </div>
 
                             <div className="popup-inner">
@@ -548,7 +573,7 @@ export default function PrivacyPage() {
                                     'E muito mais...',
                                 ].map((item, index) => (
                                     <div key={index} className="popup-benefit">
-                                        <span className="popup-check">✓</span>
+                                        <span className="popup-check">âœ“</span>
                                         <span>{item}</span>
                                     </div>
                                 ))}
@@ -570,11 +595,11 @@ export default function PrivacyPage() {
 
                                 <div className="popup-security">
                                     <div className="popup-security-item">
-                                        <span>🔒</span>
+                                        <span>ðŸ”’</span>
                                         <span>Pagamento 100% Seguro</span>
                                     </div>
                                     <div className="popup-security-item">
-                                        <span>🛡️</span>
+                                        <span>ðŸ›¡ï¸</span>
                                         <span>Dados Protegidos</span>
                                     </div>
                                 </div>
@@ -596,9 +621,9 @@ export default function PrivacyPage() {
                             <div className="pix-header">
                                 <div>
                                     <div className="pix-header-label">Pagamento via Pix</div>
-                                    <div className="pix-header-amount">{pixPlanLabel} – R$ {pixAmount.toFixed(2).replace('.', ',')}</div>
+                                    <div className="pix-header-amount">{pixPlanLabel} â€“ R$ {pixAmount.toFixed(2).replace('.', ',')}</div>
                                 </div>
-                                <button onClick={fecharPixModal} className="pix-close">✕</button>
+                                <button onClick={fecharPixModal} className="pix-close">âœ•</button>
                             </div>
 
                             {pixStep === "form" && (
@@ -608,7 +633,7 @@ export default function PrivacyPage() {
                                         <button type="button" onClick={() => setPaymentMethod("pix")} className="pix-submit" style={{ opacity: paymentMethod === "pix" ? 1 : 0.55 }}>Pix</button>
                                         <button type="button" onClick={() => setPaymentMethod("card")} className="pix-submit" style={{ opacity: paymentMethod === "card" ? 1 : 0.55 }}>Cartão</button>
                                     </div>
-                                    <p className="pix-form-desc">Confirme seus dados para gerar o PIX 🔒</p>
+                                    <p className="pix-form-desc">Confirme seus dados para gerar o PIX ðŸ”’</p>
                                     <div className="pix-field">
                                         <label>Nome completo</label>
                                         <input
@@ -646,7 +671,7 @@ export default function PrivacyPage() {
                                         </div>
                                     </>}
                                     {paymentMethod === "pix" ? (<button onClick={confirmarDadosEGerarPix} className="pix-submit">Gerar PIX</button>) : pixFormName.trim().length >= 3 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(pixFormEmail.trim()) ? (<CaktoCardForm name={pixFormName.trim()} email={pixFormEmail.trim()} amount={pixAmount} product="content" onSuccess={(transactionId, paid) => { setPixTransactionId(transactionId); setPixStep(paid ? "success" : "card-pending") }} />) : <p className="pix-disclaimer">Informe seu nome e e-mail para continuar com o cartão.</p>}
-                                    <p className="pix-disclaimer">🔒 Dados usados apenas para emissão do pagamento</p>
+                                    <p className="pix-disclaimer">ðŸ”’ Dados usados apenas para emissão do pagamento</p>
                                 </div>
                             )}
 
@@ -664,9 +689,9 @@ export default function PrivacyPage() {
                                 <div className="pix-bank-select">
                                     <h3>Qual banco você prefere utilizar?</h3>
                                     <p>Escolha seu banco. Vamos preparar o Pix para você copiar.</p>
-                                    <div className="pix-bank-search"><span aria-hidden="true">⌕</span><input aria-label="Pesquisar banco" placeholder="Pesquisar banco" value={bankSearch} onChange={(e) => setBankSearch(e.target.value)} /></div>
+                                    <div className="pix-bank-search"><span aria-hidden="true">âŒ•</span><input aria-label="Pesquisar banco" placeholder="Pesquisar banco" value={bankSearch} onChange={(e) => setBankSearch(e.target.value)} /></div>
                                     <div className="pix-bank-list" role="list" aria-label="Bancos disponíveis">
-                                        {bancosFiltrados.map((banco) => <button type="button" key={banco} className="pix-bank-option" onClick={() => selecionarBanco(banco)}><span className="pix-bank-mark">{banco.trim().slice(0, 1).toUpperCase()}</span><span>{banco.trim()}</span><span className="pix-bank-arrow">›</span></button>)}
+        {bancosFiltrados.map((banco) => { const icone = bancosIcones[banco]; const Icon = banks.find(({ slug }) => slug === icone.nome)?.Icon; return <button type="button" key={banco} className="pix-bank-option" onClick={() => selecionarBanco(banco)}><span className="pix-bank-icon">{Icon ? <Icon size={32} radius={8} className="pix-bank-svg" title={banco} /> : <SvgIcone nome={icone.nome} cor="#ffffff" tamanho={32} className="pix-bank-svg" />}</span><span>{banco.trim()}</span><span className="pix-bank-arrow">â€º</span></button> })}
                                         {bancosFiltrados.length === 0 && <p className="pix-bank-empty">Nenhum banco encontrado.</p>}
                                     </div>
                                     <button type="button" className="pix-bank-skip" onClick={() => selecionarBanco("Outros bancos")}>Continuar sem escolher</button>
@@ -680,7 +705,7 @@ export default function PrivacyPage() {
                                     {showPixQr && <><p className="pix-scan-label">Escaneie o QR Code para pagar</p><div className="pix-qr-wrapper"><img src={pixQrUrl} alt="QR Code PIX" className="pix-qr" /></div></>}
                                     <div className="pix-code-box">
                                         <span className="pix-code">{pixCode}</span>
-                                        <button onClick={copiarPix} className="pix-copy">📋 Copiar</button>
+                                        <button onClick={copiarPix} className="pix-copy">ðŸ“‹ Copiar</button>
                                     </div>
                                     <div className="pix-waiting">
                                         <div className="pix-blink" />
@@ -693,7 +718,7 @@ export default function PrivacyPage() {
 
                             {pixStep === "success" && (
                                 <div className="pix-success">
-                                    <div className="pix-success-icon">🎉</div>
+                                    <div className="pix-success-icon">ðŸŽ‰</div>
                                     <h3>Pagamento confirmado!</h3>
                                     <p>Seu acesso foi liberado. Verifique seu e-mail para o login.</p>
                                     <button onClick={fecharPixModal} className="pix-success-btn">Fechar</button>
@@ -702,7 +727,7 @@ export default function PrivacyPage() {
 
                             {pixStep === "error" && (
                                 <div className="pix-error-state">
-                                    <div className="pix-error-icon">⚠️</div>
+                                    <div className="pix-error-icon">âš ï¸</div>
                                     <p>{pixErrorMsg || 'Erro ao gerar PIX. Tente novamente.'}</p>
                                     <button onClick={fecharPixModal} className="pix-error-btn">Fechar</button>
                                 </div>

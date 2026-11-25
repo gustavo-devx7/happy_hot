@@ -1275,7 +1275,8 @@ video {
 }
 
 .pix-bank-option:hover, .pix-bank-option:focus-visible { background: #faf6fc; }
-.pix-bank-mark { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; border-radius: 50%; color: #60017b; background: #f2e6f6; font-weight: 800; }
+.pix-bank-icon { display: grid; width: 32px; height: 32px; flex: 0 0 32px; place-items: center; overflow: hidden; border-radius: 8px; }
+.pix-bank-svg { display: block; width: 24px; height: 24px; }
 .pix-bank-arrow { margin-left: auto; color: #9a91a0; font-size: 24px; }
 .pix-bank-empty { padding: 16px; color: #77717d; text-align: center; font-size: 13px; }
 .pix-bank-skip { display: block; margin: 12px auto 0; padding: 8px 12px; border: 0; color: #65077e; background: transparent; font: 600 13px "Montserrat", sans-serif; cursor: pointer; }
