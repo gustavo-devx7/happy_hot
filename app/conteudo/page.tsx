@@ -1,7 +1,7 @@
 "use client"
 
 /* eslint-disable @next/next/no-img-element */
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type TransitionEvent as ReactTransitionEvent } from "react"
 import LazyVideo from "@/components/lazy-video"
 import CaktoCardForm from "@/components/cakto-card-form"
 import SvgIcone from "@/components/svg-icone"
@@ -11,6 +11,7 @@ import "./conteudo.css"
 
 type Post = {
     video: string
+    description: string
     style: {
         scale: string
         objectPosition: string
@@ -18,25 +19,144 @@ type Post = {
 }
 
 const posts: Post[] = [
-    { video: "/media/a1.mp4", style: { scale: "1", objectPosition: "50% 80%" } },
-    { video: "/media/a2.mp4", style: { scale: "1", objectPosition: "50% 50%" } }
+    { video: "/media/a1.mp4", description: "Batendo sirica em chamada de vídeo com um cliente anônimo", style: { scale: "1", objectPosition: "50% 80%" } },
+    { video: "/media/a2.mp4", description: "Dei gostoso pro meu vizinho casado", style: { scale: "1", objectPosition: "50% 50%" } }
 ];
 
+const bannerImages = [1, 2, 3, 4, 5, 6].map((number) => `/images/banner${number}.webp`)
+const popupImages = ["/images/popup1.webp", "/images/popup2.webp", "/images/popup3.webp"]
 
+function PopupCarousel() {
+    const [activeImage, setActiveImage] = useState(0)
+    const touchStartX = useRef<number | null>(null)
+    const showImage = (index: number) => setActiveImage((index + popupImages.length) % popupImages.length)
+    const moveImage = (direction: number) => setActiveImage((current) => (current + direction + popupImages.length) % popupImages.length)
+
+    useEffect(() => {
+        const timer = window.setInterval(() => setActiveImage((current) => (current + 1) % popupImages.length), 4600)
+        return () => window.clearInterval(timer)
+    }, [])
+
+    return (
+        <div className="pix-cover-carousel" role="group" aria-label="Fotos de prévia" onPointerDown={(event) => { touchStartX.current = event.clientX }} onPointerUp={(event) => { if (touchStartX.current !== null) { const difference = event.clientX - touchStartX.current; if (Math.abs(difference) > 38) moveImage(difference < 0 ? 1 : -1) } touchStartX.current = null }} onPointerCancel={() => { touchStartX.current = null }}>
+            {popupImages.map((src, index) => <img key={src} className={`pix-cover-photo ${index === activeImage ? "is-active" : ""}`} src={src} alt="" aria-hidden="true" />)}
+            <button className="pix-cover-nav is-previous" type="button" aria-label="Foto anterior" onClick={() => moveImage(-1)}>‹</button>
+            <button className="pix-cover-nav is-next" type="button" aria-label="Próxima foto" onClick={() => moveImage(1)}>›</button>
+            <div className="pix-cover-overlay"><span>HAPPY HOT <i /> ACESSO EXCLUSIVO</span><div className="pix-cover-dots">{popupImages.map((src, index) => <button key={src} type="button" aria-label={`Mostrar foto ${index + 1}`} aria-current={index === activeImage} onClick={() => showImage(index)} />)}</div></div>
+        </div>
+    )
+}
+
+function BannerCarousel() {
+    const [carouselIndex, setCarouselIndex] = useState(bannerImages.length)
+    const [dragOffset, setDragOffset] = useState(0)
+    const [isDragging, setIsDragging] = useState(false)
+    const [animateTrack, setAnimateTrack] = useState(true)
+    const pointerStart = useRef<{ x: number; width: number; pointerId: number } | null>(null)
+    const suppressClick = useRef(false)
+    const totalSlides = bannerImages.length * 3
+    const activeDot = ((carouselIndex % bannerImages.length) + bannerImages.length) % bannerImages.length
+
+    const finishTransition = (event: ReactTransitionEvent<HTMLDivElement>) => {
+        if (event.target !== event.currentTarget) return
+        if (carouselIndex >= bannerImages.length * 2 || carouselIndex < bannerImages.length) {
+            setAnimateTrack(false)
+            setCarouselIndex((current) => current >= bannerImages.length * 2 ? current - bannerImages.length : current + bannerImages.length)
+            requestAnimationFrame(() => setAnimateTrack(true))
+        }
+    }
+
+    const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+        if (event.pointerType === "mouse" && event.button !== 0) return
+        pointerStart.current = { x: event.clientX, width: event.currentTarget.clientWidth, pointerId: event.pointerId }
+        event.currentTarget.setPointerCapture(event.pointerId)
+        setIsDragging(true)
+        setAnimateTrack(false)
+    }
+
+    const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+        if (!pointerStart.current || pointerStart.current.pointerId !== event.pointerId) return
+        setDragOffset(event.clientX - pointerStart.current.x)
+    }
+
+    const handlePointerEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
+        const start = pointerStart.current
+        if (!start || start.pointerId !== event.pointerId) return
+        const distance = event.clientX - start.x
+        const threshold = Math.max(32, start.width * 0.14)
+        pointerStart.current = null
+        setIsDragging(false)
+        setDragOffset(0)
+        setAnimateTrack(true)
+        if (Math.abs(distance) > 8) {
+            suppressClick.current = true
+            window.setTimeout(() => { suppressClick.current = false }, 0)
+        }
+        if (Math.abs(distance) >= threshold) {
+            const steps = Math.min(bannerImages.length - 1, Math.max(1, Math.round(Math.abs(distance) / start.width)))
+            setCarouselIndex((current) => current + (distance < 0 ? steps : -steps))
+        }
+    }
+
+    const selectDot = (target: number) => {
+        const forward = (target - activeDot + bannerImages.length) % bannerImages.length
+        const shift = forward > bannerImages.length / 2 ? forward - bannerImages.length : forward
+        setCarouselIndex((current) => current + shift)
+    }
+
+    return (
+        <div className="hh-feature-banner">
+            <div
+                className={`hh-carousel-viewport ${isDragging ? "is-dragging" : ""}`}
+                role="region"
+                aria-label="Banners exclusivos da Mel Santos"
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerEnd}
+                onPointerCancel={handlePointerEnd}
+                onClickCapture={(event) => {
+                    if (suppressClick.current) {
+                        event.preventDefault()
+                        event.stopPropagation()
+                        suppressClick.current = false
+                    }
+                }}
+            >
+                <div
+                    className="hh-banner-track"
+                    onTransitionEnd={finishTransition}
+                    style={{
+                        transform: `translate3d(calc(${-carouselIndex * 100 / totalSlides}% + ${dragOffset}px), 0, 0)`,
+                        transition: animateTrack && !isDragging ? "transform 680ms cubic-bezier(.34, 1.56, .64, 1)" : "none",
+                    }}
+                >
+                    {Array.from({ length: totalSlides }, (_, slidePosition) => {
+                        const photoIndex = slidePosition % bannerImages.length
+                        return (
+                            <a className="hh-feature-slide" href="#assinaturas" key={`${slidePosition}-${bannerImages[photoIndex]}`} draggable={false} tabIndex={slidePosition === carouselIndex ? 0 : -1} aria-hidden={slidePosition !== carouselIndex}>
+                                <span className="hh-feature-image"><img className={photoIndex === 0 && slidePosition === carouselIndex ? "hh-feature-photo is-attention" : "hh-feature-photo"} src={bannerImages[photoIndex]} alt={`Banner exclusivo ${photoIndex + 1} da Mel Santos`} draggable={false} loading={Math.abs(slidePosition - carouselIndex) < 3 ? "eager" : "lazy"} /></span>
+                                <span className="hh-feature-tag">FAÇO ENCONTROS!</span>
+                            </a>
+                        )
+                    })}
+                </div>
+            </div>
+            <a className="hh-banner-meta" href="#assinaturas">
+                <img className="hh-banner-avatar" src="/images/perfilModelo.jpg" alt="" />
+                <span className="hh-banner-copy"><b>Posso ser sua 😈</b><small>@melsantos</small></span>
+                <span className="hh-banner-brand">happy <b>hot</b></span>
+            </a>
+            <div className="hh-carousel-dots" role="group" aria-label="Escolher banner">
+                {bannerImages.map((_, dotIndex) => (
+                    <button key={dotIndex} type="button" aria-label={`Mostrar banner ${dotIndex + 1}`} aria-current={activeDot === dotIndex ? "true" : undefined} onClick={() => selectDot(dotIndex)} />
+                ))}
+            </div>
+        </div>
+    )
+}
 
 
 export default function PrivacyPage() {
-    const [bioExpanded, setBioExpanded] = useState(false)
-    const [popupActive, setPopupActive] = useState(false)
-    const [promotionsOpen, setPromotionsOpen] = useState(true)
-    const promoDate = useMemo(() => {
-        const today = new Date()
-        const dd = String(today.getDate()).padStart(2, "0")
-        const mm = String(today.getMonth() + 1).padStart(2, "0")
-        const yyyy = today.getFullYear()
-        return `${dd}/${mm}/${yyyy}`
-    }, [])
-
     // FAQ state
     const [openFaq, setOpenFaq] = useState<number | null>(null)
 
@@ -63,16 +183,6 @@ export default function PrivacyPage() {
     const [pixTimer, setPixTimer] = useState("15:00")
     const [pixErrorMsg, setPixErrorMsg] = useState("")
     const pixCountdownRef = useRef<number | null>(null)
-
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            if (window.innerWidth <= 768) {
-                setPopupActive(true)
-            }
-        }, 20000)
-
-        return () => clearTimeout(timer)
-    }, [])
 
     const abrirPixDireto = (planLabel: string, amount: number) => {
         setPaymentMethod("pix")
@@ -282,342 +392,45 @@ export default function PrivacyPage() {
     }
 
     const faqItems = [
-        { q: "É sigiloso? Vai aparecer na fatura?", a: "Sim, é sigiloso. Cobrança discreta, sem nomes chamativos. Seus dados ficam criptografados." },
-        { q: "Quando tenho acesso depois do pagamento?", a: "Imediato. Pagamento aprovado = liberação em até 10s e e-mail contendo o login de acesso." },
-        { q: "Posso cancelar quando quiser? A assinatura renova?", a: "Sim. Você pode cancelar a renovação automática pela área do assinante a qualquer momento." },
-        { q: "Tem reembolso?", a: "Sim. Reembolso de 7 dias sem burocracia. Se não curtir, devolvemos 100%." },
-        { q: "Como funciona o \"contato no whatsapp\"?", a: "Basta clicar no ícone do whatsapp e começar a conversar." },
-        { q: "Posso pedir conteúdo personalizado?", a: "Sim! Solicitações podem ser feitas no chat do produtor, com o conteúdo desejado." },
+        { q: "O acesso é liberado na hora?", a: "Sim. Assim que o pagamento for aprovado, o acesso é liberado e as instruções chegam no e-mail informado." },
+        { q: "Quais formas de pagamento posso usar?", a: "Você pode pagar com Pix ou cartão. As opções aparecem ao iniciar a compra." },
+        { q: "A cobrança aparece com discrição?", a: "A cobrança é processada com segurança pelo gateway de pagamento. Confira os dados exibidos antes de concluir." },
+        { q: "Como falo com a Mel?", a: "Use o botão de WhatsApp nesta página para abrir a conversa." },
+        { q: "Como funciona o acesso ao conteúdo?", a: "Depois da confirmação do pagamento, você recebe por e-mail as informações para entrar na área de conteúdo." },
     ]
 
     return (
-        <div className="privacy-container">
-            {/* Header */}
-            <header>
-                <nav className="nav">
-                    <div className="top-bar">
-                        <div className="top-bar-content">
-                            <div className="promo-badge">
-                                ESSA PROMOÇÃO É VÁLIDA ATÉ {promoDate}
-                            </div>
-                        </div>
+        <div className="privacy-container hh-page">
+            <main id="inicio" className="hh-main">
+                <section className="hh-hero" aria-label="Perfil de Mel Santos">
+                    {/* Foto provisória de fundo: pode ser trocada manualmente quando houver uma imagem própria. */}
+                    <img className="hh-cover" src="/images/BgModelo.webp" alt="background" fetchPriority="high" />
+                    <div className="hh-hero-shade" />
+                    <div className="hh-profile-card">
+                        <img className="hh-avatar" src="/images/perfilModelo.jpg" alt="Retrato de Mel Santos" />
+                        <div className="hh-profile-copy"><h1>Mel Santos<span className="hh-verified" aria-label="perfil verificado">✓</span></h1><p>@melsantos</p></div>
+                        <BannerCarousel />
                     </div>
-
-                    <div className="nav-container">
-                        <div className="logo-wrapper">
-                            <img src="/images/happy-hot-logo.svg" alt="Happy Hot" className="logo-svg" />
-                        </div>
-                    </div>
-                </nav>
-            </header>
-
-            {/* Main Content */}
-            <main className="main-content">
-                <div className="container">
-                    <div className="content-wrapper">
-                        {/* Cover Section */}
-                        <div className="cover-section">
-                            <div className="cover-image">
-                                <img src="/images/banner.jpg" alt="imagem banner" className="banner" />
-                                <div className="cover-stats">
-                                    <span>📷 354</span>
-                                    <span>🎥 148</span>
-                                    <span>❤️ 20.2K</span>
-                                </div>
-                            </div>
-
-                            {/* Profile Info */}
-                            <div className="profile-info">
-                                <div className="avatar">
-                                    <img src="/images/perfilModelo.jpg" alt="foto da modelo" />
-                                </div>
-                                <div className="profile-text">
-                                    <div className="profile-name">
-                                        Mel Santos
-                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="18" height="18">
-                                            <path fill="#4d0461" d="M190.6 71.4C203 47.9 227.7 32 256 32s53 15.9 65.4 39.4c3.6 6.8 11.5 10.1 18.8 7.8c25.4-7.8 54.1-1.6 74.1 18.4s26.2 48.7 18.4 74.1c-2.3 7.3 1 15.2 7.8 18.8C464.1 203 480 227.7 480 256s-15.9 53-39.4 65.4c-6.8 3.6-10.1 11.5-7.8 18.8c7.8 25.4 1.6 54.1-18.4 74.1s-48.7 26.2-74.1 18.4c-7.3-2.3-15.2 1-18.8 7.8C309 464.1 284.3 480 256 480s-53-15.9-65.4-39.4c-3.6-6.8-11.5-10.1-18.8-7.8c-25.4 7.8-54.1 1.6-74.1-18.4s-26.2-48.7-18.4-74.1c2.3-7.3-1-15.2-7.8-18.8C47.9 309 32 284.3 32 256s15.9-53 39.4-65.4c6.8-3.6 10.1-11.5 7.8-18.8c-7.8-25.4-1.6-54.1 18.4-74.1s48.7-26.2 74.1-18.4c7.3 2.3 15.2-1 18.8-7.8zM363.3 203.3c6.2-6.2 6.2-16.4 0-22.6s-16.4-6.2-22.6 0L224 297.4l-52.7-52.7c-6.2-6.2-16.4-6.2-22.6 0s-6.2 16.4 0 22.6l64 64c6.2 6.2 16.4 6.2 22.6 0l128-128z" />
-                                        </svg>
-                                    </div>
-                                    <div className="profile-handle">@melsantos</div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Profile Bio */}
-                        <div className="bio-section">
-                            <div className="bio-container">
-                                <p className={`bio-text ${bioExpanded ? 'expanded' : ''}`}>
-                                    🔥 Mel Santos – Vazamento Exclusivo no Privacy 🔥{"\n"}
-                                    Conteúdo premium liberado por um valor MUITO abaixo do habitual.{"\n"}
-                                    Corpo escultural entregue sem filtros:{"\n"}
-                                    💦 Boquetes profundos e molhados que vão até o limite{"\n"}
-                                    🍑 Sentadas intensas, reboladas que hipnotizam{"\n"}
-                                    🔞 Gemidos reais, orgasmos sem cortes, close-ups explícitos{"\n"}
-                                    Material que era restrito aos assinantes mais fiéis… agora acessível por tempo limitado e por um preço que não vai se repetir.{"\n"}
-                                    Não perca a chance de ver a Vivi se entregando de verdade.{"\n"}
-                                    👉 Entre agora e garanta o seu antes que volte ao valor original.{"\n"}
-                                    😈 Quantidade limitada • Acesso imediato • 100% sem censura
-                                </p>
-                                <button onClick={() => setBioExpanded(!bioExpanded)} className="bio-toggle">
-                                    {bioExpanded ? 'Mostrar menos' : 'Mostrar mais'}
-                                </button>
-                            </div>
-
-                            {/* Pricing Panel */}
-                            <div className="pricing-panel">
-                                <h3 className="pricing-title">Assinaturas</h3>
-                                <div className="pricing-badges">
-                                    <span className="badge-fire">VEJA TUDO AGORA 🔥</span>
-                                    <span className="badge-promo">Promocional</span>
-                                </div>
-
-                                <button onClick={() => abrirPixDireto('+ Vendido', 19.90)} className="btn-primary">
-                                    <span className="btn-label">+ Vendido</span>
-                                    <span className="btn-price">R$ 19,90 →</span>
-                                </button>
-
-                                <div className="offer-badge">NÃO PERCA ESSA OFERTA!</div>
-
-                                <div className="payment-info">
-                                    <span>🔒 Pagamento 100% seguro</span>
-                                    <span>•</span>
-                                    <span>⚡ Acesso imediato</span>
-                                </div>
-
-                                {/* Promotions */}
-                                <div className="promotions-section">
-                                    <div onClick={() => setPromotionsOpen(!promotionsOpen)} className="promotions-header">
-                                        <h4>Promoções</h4>
-                                        <span className={`arrow ${promotionsOpen ? 'open' : ''}`}>⌄</span>
-                                    </div>
-
-                                    {promotionsOpen && (
-                                        <>
-                                            <button onClick={() => abrirPixDireto('Popular', 29.90)} className="btn-secondary popular">
-                                                <span className="btn-secondary-left">
-                                                    👑 <span>Popular</span>
-                                                    <span className="badge-popular">Mais popular 🔥</span>
-                                                </span>
-                                                <span className="btn-secondary-price">R$ 29,90</span>
-                                            </button>
-
-                                            <button onClick={() => abrirPixDireto('Max', 34.90)} className="btn-secondary">
-                                                <span className="btn-secondary-left">
-                                                    <span>Max</span>
-                                                    <span className="badge-offer">Melhor oferta</span>
-                                                </span>
-                                                <span className="btn-secondary-price">R$ 34,90</span>
-                                            </button>
-
-                                            <button onClick={() => abrirPixDireto('Exclusivo', 69.90)} className="btn-secondary">
-                                                <span className="btn-secondary-left">
-                                                    <span>Exclusivo</span>
-                                                    <span className="badge-exclusive">Exclusivo</span>
-                                                </span>
-                                                <span className="btn-secondary-price">R$ 69,90</span>
-                                            </button>
-                                        </>
-                                    )}
-                                </div>
-                            </div>
-
-                            {/* Content Toggle */}
-                            <div className="content-toggle">
-                                <button className="toggle-btn"><span className="toggle-count">502</span> Posts</button>
-                                <span className="toggle-dot">•</span>
-                                <button className="toggle-btn active"><span className="toggle-count">148</span> Videos</button>
-                                <span className="toggle-dot">•</span>
-                                <button className="toggle-btn"><span className="toggle-count">354</span> Fotos</button>
-                            </div>
-
-                            {/* Feed Gallery */}
-                            <section className="feed-gallery"
-                                onClick={() => abrirPixDireto('+ Vendido', 19.90)} >
-                                <div className="feed-grid">
-                                    {posts.map((post, i) => (
-                                        <article key={i} className="feed-card">
-                                            <header className="feed-card-header">
-                                                <div className="feed-avatar">
-                                                    <img src="/images/perfilModelo.jpg" alt="foto da modelo" className="fotoModelo" loading="lazy" decoding="async" />
-                                                </div>
-                                                <div className="feed-user-info">
-                                                    <div className="feed-username">Mel Santos</div>
-                                                    <div className="feed-handle">@melsantos</div>
-                                                </div>
-                                            </header>
-                                            <div className="feed-media">
-                                                <LazyVideo
-                                                    src={post.video}
-                                                    eager
-                                                    className="feed-video blurred"
-                                                    wrapperStyle={{ position: "absolute", inset: 0 }}
-                                                    style={{
-                                                        width: "100%",
-                                                        height: "100%",
-                                                        transform: `scale(${(post.style as any)?.scale ?? 1})`,
-                                                        objectPosition: (post.style as any)?.objectPosition ?? "50% 50%",
-                                                        objectFit: "cover",
-                                                    }}
-                                                    playsInline
-                                                    muted
-                                                    loop
-                                                    autoPlay
-                                                />
-
-                                                <div className="feed-lock">🔒</div>
-                                                <div className="feed-stats">
-                                                    <span>❤️ {67.4 + i * 10}K</span>
-                                                    <span>💬 {1.9 + i * 0.5}K</span>
-                                                </div>
-                                            </div>
-                                            <footer className="feed-card-footer">
-                                                <span>🤍</span>
-                                                <span>💬</span>
-                                                <span>🔖</span>
-                                            </footer>
-                                        </article>
-                                    ))}
-                                </div>
-                            </section>
-                            <a href="/whatsapp" className="whatsapp-contact-button">
-                                <svg aria-hidden="true" viewBox="0 0 32 32" width="24" height="24" fill="currentColor">
-                                    <path d="M16.02 3C8.86 3 3.04 8.8 3.04 15.94c0 2.28.6 4.5 1.74 6.47L3 29l6.77-1.77a13 13 0 0 0 6.24 1.58h.01C23.18 28.81 29 23 29 15.86 29 12.4 27.65 9.15 25.2 6.7A12.9 12.9 0 0 0 16.02 3Zm0 23.62h-.01c-1.9 0-3.77-.51-5.4-1.48l-.39-.23-4.02 1.05 1.07-3.91-.25-.4a10.76 10.76 0 0 1-1.65-5.71c0-5.89 4.8-10.68 10.7-10.68 2.85 0 5.54 1.11 7.56 3.13a10.6 10.6 0 0 1 3.13 7.55c0 5.89-4.8 10.68-10.74 10.68Zm5.87-8c-.32-.16-1.9-.94-2.19-1.05-.3-.1-.51-.16-.73.16-.21.32-.84 1.05-1.03 1.27-.19.21-.38.24-.7.08-.32-.16-1.35-.5-2.57-1.59-.95-.84-1.59-1.88-1.78-2.2-.19-.32-.02-.49.14-.65.14-.14.32-.38.48-.57.16-.19.21-.32.32-.54.1-.21.05-.4-.03-.56-.08-.16-.73-1.75-1-2.39-.27-.62-.53-.54-.73-.55h-.62c-.21 0-.56.08-.86.4-.3.32-1.13 1.1-1.13 2.69s1.16 3.12 1.32 3.34c.16.21 2.28 3.48 5.52 4.88.77.33 1.37.53 1.83.68.77.24 1.47.21 2.02.13.62-.09 1.9-.78 2.17-1.53.27-.75.27-1.4.19-1.53-.08-.14-.3-.22-.62-.38Z" />
-                                </svg>
-                                <span>Converse no WhatsApp</span>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-
-                {/* FAQ Section */}
-                <div className="faq-section">
-                    <div className="faq-container">
-                        <div className="faq-content">
-                            <h2 className="faq-title">Perguntas Frequentes</h2>
-                            <div className="faq-list">
-                                {faqItems.map((item, index) => (
-                                    <div key={index} className="faq-item">
-                                        <button onClick={() => setOpenFaq(openFaq === index ? null : index)} className="faq-question">
-                                            <span className="faq-icon">
-                                                <span className="faq-icon-h" />
-                                                <span className={`faq-icon-v ${openFaq === index ? 'hidden' : ''}`} />
-                                            </span>
-                                            {item.q}
-                                        </button>
-                                        <div className={`faq-answer ${openFaq === index ? 'open' : ''}`}>
-                                            {item.a}
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Footer CTA */}
-                <div className="footer-cta">
-                    <button onClick={() => abrirPixDireto('+ Vendido', 19.90)} className="btn-primary">
-                        <span className="btn-label">Veja tudo por apenas</span>
-                        <span className="btn-price">R$ 19,90 →</span>
-                    </button>
-                </div>
-
-                {/* Footer Links */}
-                <p className="footer-links">
-                    <a href="#">Termos de Uso</a>
-                    <span>•</span>
-                    <a href="#">Política de Privacidade</a>
-                </p>
+                </section>
+                <section className="hh-intro"><div><span className="hh-kicker">UM ESPAÇO FEITO PRA VOCÊ</span></div></section>
+                <section className="hh-preview-section" aria-labelledby="hh-preview-title"><div className="hh-section-heading"><div><span className="hh-kicker">UM GOSTINHO DO QUE VEM AÍ</span><h2 id="hh-preview-title">Prévia exclusiva 🔥</h2></div><span className="hh-private-pill"><span /> conteúdo privado 🚫</span></div>
+                    <div className="hh-preview-grid">{posts.map((post, i) => <button key={post.video} className="hh-preview-card" onClick={() => abrirPixDireto("Acesso completo", 19.90)} aria-label={`Desbloquear vídeo exclusivo ${i + 1}: ${post.description}`}><span className="hh-preview-media"><LazyVideo src={post.video} className="hh-preview-video" wrapperStyle={{ position: "absolute", inset: 0 }} style={{ width: "100%", height: "100%", transform: `scale(${post.style.scale})`, objectPosition: post.style.objectPosition, objectFit: "cover" }} playsInline muted loop autoPlay /><span className="hh-preview-vignette" /><span className="hh-lock" aria-hidden="true">✦</span><span className="hh-preview-label">PRÉVIA {String(i + 1).padStart(2, "0")}</span><span className="hh-play" aria-hidden="true">▶</span></span><span className="hh-preview-caption"><span>{post.description}</span><span>Desbloquear <b>↗</b></span></span></button>)}</div>
+                    <p className="hh-preview-note">As prévias aparecem desfocadas. Assine para desbloquear o conteúdo completo.</p>
+                </section>
+                <section id="assinaturas" className="hh-plans" aria-labelledby="hh-plans-title"><div className="hh-plans-copy"><span className="hh-kicker">ESCOLHA SEU ACESSO 💞</span><h2 id="hh-plans-title">Seu próximo<br />momento favorito.</h2><p>Todos os planos liberam acesso imediato ao conteúdo exclusivo da Mel.</p><div className="hh-safe-note"><span aria-hidden="true">✓</span> Pagamento seguro <i /> Acesso imediato</div></div><div className="hh-plan-list">
+                    <button className="hh-plan" onClick={() => abrirPixDireto("Essencial", 19.90)}><span className="hh-plan-icon">01</span><span className="hh-plan-detail"><b>Essencial</b><small>Uma experiência sem limites</small></span><span className="hh-plan-price">R$ 19,90 <b>↗</b></span></button>
+                    <button className="hh-plan hh-plan-featured" onClick={() => abrirPixDireto("Favorito", 29.90)}><span className="hh-plan-ribbon">MAIS ESCOLHIDO</span><span className="hh-plan-icon">02</span><span className="hh-plan-detail"><b>Favorito</b><small>Mais conteúdo, mais momentos</small></span><span className="hh-plan-price">R$ 29,90 <b>↗</b></span></button>
+                    <button className="hh-plan" onClick={() => abrirPixDireto("Completo", 34.90)}><span className="hh-plan-icon">03</span><span className="hh-plan-detail"><b>Completo</b><small>A experiência completa da Mel</small></span><span className="hh-plan-price">R$ 34,90 <b>↗</b></span></button></div></section>
+                <a href="/whatsapp" className="hh-whatsapp"><span className="hh-whatsapp-icon" aria-hidden="true"><svg viewBox="0 0 32 32" width="22" height="22" fill="currentColor"><path d="M16.02 3C8.86 3 3.04 8.8 3.04 15.94c0 2.28.6 4.5 1.74 6.47L3 29l6.77-1.77a13 13 0 0 0 6.24 1.58h.01C23.18 28.81 29 23 29 15.86 29 12.4 27.65 9.15 25.2 6.7A12.9 12.9 0 0 0 16.02 3Zm0 23.62h-.01c-1.9 0-3.77-.51-5.4-1.48l-.39-.23-4.02 1.05 1.07-3.91-.25-.4a10.76 10.76 0 0 1-1.65-5.71c0-5.89 4.8-10.68 10.7-10.68 2.85 0 5.54 1.11 7.56 3.13a10.6 10.6 0 0 1 3.13 7.55c0 5.89-4.8 10.68-10.74 10.68Zm5.87-8c-.32-.16-1.9-.94-2.19-1.05-.3-.1-.51-.16-.73.16-.21.32-.84 1.05-1.03 1.27-.19.21-.38.24-.7.08-.32-.16-1.35-.5-2.57-1.59-.95-.84-1.59-1.88-1.78-2.2-.19-.32-.02-.49.14-.65.14-.14.32-.38.48-.57.19-.19.21-.32.32-.54.1-.21.05-.4-.03-.56-.08-.16-.73-1.75-1-2.39-.27-.62-.53-.54-.73-.55h-.62c-.21 0-.56.08-.86.4-.3.32-1.13 1.1-1.13 2.69s1.16 3.12 1.32 3.34c.16.21 2.28 3.48 5.52 4.88.77.33 1.37.53 1.83.68.77.24 1.47.13 2.02.13.62-.09 1.9-.78 2.17-1.53.27-.75.27-1.4.19-1.53-.08-.14-.3-.22-.62-.38Z" /></svg></span><span><b>Converse comigo no WhatsApp 🥵</b><small>Chama no WhatsApp e vem falar com a gente.</small></span><span className="hh-whatsapp-link">Conversar <b>→</b></span></a>
+                <section className="hh-faq" aria-labelledby="hh-faq-title"><div className="hh-faq-intro"><span className="hh-kicker">TUDO BEM EXPLICADO</span><h2 id="hh-faq-title">Ficou com<br />alguma dúvida?</h2><p>Respondemos as perguntas mais comuns por aqui.</p></div><div className="hh-faq-list">{faqItems.map((item, index) => <div key={item.q} className={`hh-faq-item ${openFaq === index ? "is-open" : ""}`}><button aria-expanded={openFaq === index} onClick={() => setOpenFaq(openFaq === index ? null : index)}><span>{item.q}</span><i aria-hidden="true">{openFaq === index ? "−" : "+"}</i></button><div className="hh-faq-answer">{item.a}</div></div>)}</div></section>
             </main>
-
-            {/* Popup Overlay (Mobile) */}
-            {popupActive && (
-                <div onClick={(e) => e.target === e.currentTarget && setPopupActive(false)} className="popup-overlay">
-                    <div className="popup-content">
-                        <button onClick={() => setPopupActive(false)} className="popup-close">✕</button>
-                        <div className="popup-cover">
-                            <div className="cover-image">
-                                <img src="/images/banner.jpg" alt="imagem banner" className="banner" loading="lazy" decoding="async" />
-                            </div>
-                            <div className="popup-profile">
-                                <div className="popup-avatar">
-                                    <img src="/images/perfilModelo.jpg" alt="foto modelo" loading="lazy" decoding="async" />
-                                </div>
-                                <div className="popup-user">
-                                    <div className="popup-name">
-                                        Mel Santos
-                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="18" height="18">
-                                            <path fill="#4d0461" d="M190.6 71.4C203 47.9 227.7 32 256 32s53 15.9 65.4 39.4c3.6 6.8 11.5 10.1 18.8 7.8c25.4-7.8 54.1-1.6 74.1 18.4s26.2 48.7 18.4 74.1c-2.3 7.3 1 15.2 7.8 18.8C464.1 203 480 227.7 480 256s-15.9 53-39.4 65.4c-6.8 3.6-10.1 11.5-7.8 18.8c7.8 25.4 1.6 54.1-18.4 74.1s-48.7 26.2-74.1 18.4c-7.3-2.3-15.2 1-18.8 7.8C309 464.1 284.3 480 256 480s-53-15.9-65.4-39.4c-3.6-6.8-11.5-10.1-18.8-7.8c-25.4 7.8-54.1 1.6-74.1-18.4s-26.2-48.7-18.4-74.1c2.3-7.3-1-15.2-7.8-18.8C47.9 309 32 284.3 32 256s15.9-53 39.4-65.4c6.8-3.6 10.1-11.5 7.8-18.8c-7.8-25.4-1.6-54.1 18.4-74.1s48.7-26.2 74.1-18.4c7.3 2.3 15.2-1 18.8-7.8zM363.3 203.3c6.2-6.2 6.2-16.4 0-22.6s-16.4-6.2-22.6 0L224 297.4l-52.7-52.7c-6.2-6.2-16.4-6.2-22.6 0s-6.2 16.4 0 22.6l64 64c6.2 6.2 16.4 6.2 22.6 0l128-128z" />
-                                        </svg>
-                                    </div>
-                                    <div className="popup-handle">@melsantos</div>
-                                </div>
-                            </div>
-                            <div className="popup-stats">
-                                <span>📷 354</span>
-                                <span>🎥 148</span>
-                                <span>❤️ 20.2K</span>
-                            </div>
-                        </div>
-
-                        <div className="popup-body">
-                            <div className="popup-inner">
-                                <h2 className="popup-title">ASSINE AGORA E OBTENHA ESTES BENEFÍCIOS</h2>
-                            </div>
-
-                            <div className="popup-inner">
-                                {[
-                                    'Acesso a todos conteúdos exclusivos',
-                                    'Chat ao vivo com a Mel Santos',
-                                    'Video chamada com a Mel Santos',
-                                    'E muito mais...',
-                                ].map((item, index) => (
-                                    <div key={index} className="popup-benefit">
-                                        <span className="popup-check">✓</span>
-                                        <span>{item}</span>
-                                    </div>
-                                ))}
-
-                                <div className="popup-surprise">
-                                    <h3>Presente surpresa para os +50 primeiros assinantes!</h3>
-                                </div>
-
-                                <button
-                                    onClick={() => {
-                                        setPopupActive(false)
-                                        abrirPixDireto('+ Vendido', 19.90)
-                                    }}
-                                    className="popup-cta"
-                                >
-                                    <span>Assine agora</span>
-                                    <span>por R$ 19,90</span>
-                                </button>
-
-                                <div className="popup-security">
-                                    <div className="popup-security-item">
-                                        <span>🔒</span>
-                                        <span>Pagamento 100% Seguro</span>
-                                    </div>
-                                    <div className="popup-security-item">
-                                        <span>🛡️</span>
-                                        <span>Dados Protegidos</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )
-            }
-
+            <footer className="hh-footer"><a className="hh-brand" href="#inicio"><span className="hh-brand-mark">h</span><span>happy <b>hot</b></span></a><span>Conteúdo exclusivo para maiores de 18 anos.</span><span>© {new Date().getFullYear()} Happy Hot</span></footer>
             {/* PIX Modal */}
             {
                 pixModalOpen && (
                     <div onClick={(e) => e.target === e.currentTarget && fecharPixModal()} className="pix-overlay">
                         <div className="pix-modal">
-                            <div className="cover-image">
-                                <img src="/images/banner.jpg" alt="imagem banner" className="banner" loading="lazy" decoding="async" />
-                            </div>
+                            <PopupCarousel />
                             <div className="pix-header">
                                 <div>
                                     <div className="pix-header-label">Pagamento via Pix</div>
