@@ -250,7 +250,7 @@ export function AdminDashboard({ data }: { data: AdminDashboardData }) {
       </TabsList>
 
       {/* ── visão geral ── */}
-      <TabsContent value="visao-geral" className="space-y-6">
+      <TabsContent value="visao-geral" className="flex flex-col" style={{ gap: 24 }}>
         {/* metric cards */}
         <div
           className="grid gap-6 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4"

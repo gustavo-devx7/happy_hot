@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import type { ManagedModel } from "./page"
+import styles from "./model-manager.module.css"
 
 type FormModel = { name: string; slug: string; handle: string; coverFile: string; bio: string; photoCount: number; videoCount: number; isPublished: boolean }
 const emptyForm: FormModel = { name: "", slug: "", handle: "", coverFile: "", bio: "", photoCount: 0, videoCount: 0, isPublished: true }
@@ -71,7 +72,7 @@ export default function ModelManager({ initialModels }: { initialModels: Managed
     setModels((current) => current.filter((model) => model.id !== id))
   }
 
-  const inputClass = "mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+  const inputClass = styles.input
   return (
     <div
       className="mt-7 grid lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.8fr)]"
@@ -99,22 +100,22 @@ export default function ModelManager({ initialModels }: { initialModels: Managed
         {!models.length && <p className="rounded-xl border border-dashed p-8 text-center text-sm text-[var(--muted-foreground)]">Nenhuma modelo cadastrada.</p>}
       </section>
 
-      <form onSubmit={save} className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5">
+      <form onSubmit={save} className={`${styles.form} rounded-2xl border border-[var(--border)] bg-[var(--card)]`}>
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">{editing ? "Editar modelo" : "Nova modelo"}</h2>
           {editing && <button type="button" className="text-xs text-purple-500" onClick={() => { setEditing(null); setForm(emptyForm) }}>Cancelar edição</button>}
         </div>
-        <label className="block text-sm">Nome<input required maxLength={120} className={inputClass} value={form.name} onChange={(e) => update("name", e.target.value)} /></label>
-        <label className="block text-sm">Slug da página<input required maxLength={80} pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="nome-da-modelo" className={inputClass} value={form.slug} onChange={(e) => update("slug", e.target.value.toLowerCase())} /></label>
-        <label className="block text-sm">Usuário / identificador<input maxLength={120} className={inputClass} value={form.handle} onChange={(e) => update("handle", e.target.value)} /></label>
-        <label className="block text-sm">Capa personalizada (opcional)<span className="mt-1 flex min-w-0 items-center overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--background)] focus-within:outline-2 focus-within:outline-[var(--ring)]"><span className="shrink-0 border-r border-[var(--border)] bg-[var(--muted)] px-3 py-2 text-xs text-[var(--muted-foreground)]">/images/{form.slug || "slug"}/</span><input aria-label="Arquivo da capa" placeholder="f1.webp" className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm outline-none" value={form.coverFile} onChange={(e) => update("coverFile", e.target.value.replace(/[\\/]/g, ""))} /></span><span className="mt-1 block text-xs text-[var(--muted-foreground)]">A rota acompanha o slug. Escolha apenas o arquivo; vazio usa f1.webp.</span></label>
-        <label className="block text-sm">Descrição<textarea maxLength={1000} rows={2} className={inputClass} value={form.bio} onChange={(e) => update("bio", e.target.value)} /></label>
-        <div className="grid grid-cols-2 gap-3">
-          <label className="block text-sm">Quantidade de fotos<input type="number" min={1} max={300} step={1} className={inputClass} value={form.photoCount} onChange={(e) => update("photoCount", Math.max(0, Number(e.target.value) || 0))} /><span className="mt-1 block text-xs text-[var(--muted-foreground)]">f1.webp até f{Math.max(1, form.photoCount)}.webp</span></label>
-          <label className="block text-sm">Quantidade de vídeos<input type="number" min={0} max={300} step={1} className={inputClass} value={form.videoCount} onChange={(e) => update("videoCount", Math.max(0, Number(e.target.value) || 0))} /><span className="mt-1 block text-xs text-[var(--muted-foreground)]">{form.videoCount ? `v1.mp4 até v${form.videoCount}.mp4` : "Sem vídeos"}</span></label>
+        <label className={styles.field}>Nome<input required maxLength={120} className={inputClass} value={form.name} onChange={(e) => update("name", e.target.value)} /></label>
+        <label className={styles.field}>Slug da página<input required maxLength={80} pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="nome-da-modelo" className={inputClass} value={form.slug} onChange={(e) => update("slug", e.target.value.toLowerCase())} /></label>
+        <label className={styles.field}>Usuário / identificador<input maxLength={120} className={inputClass} value={form.handle} onChange={(e) => update("handle", e.target.value)} /></label>
+        <label className={styles.field}>Capa personalizada (opcional)<span className={styles.coverPath}><span className={styles.coverPrefix}>/images/{form.slug || "slug"}/</span><input aria-label="Arquivo da capa" placeholder="f1.webp" className={styles.coverFile} value={form.coverFile} onChange={(e) => update("coverFile", e.target.value.replace(/[\\/]/g, ""))} /></span><span className={styles.help}>A rota acompanha o slug. Escolha apenas o arquivo; vazio usa f1.webp.</span></label>
+        <label className={styles.field}>Descrição<textarea maxLength={1000} rows={3} className={inputClass} value={form.bio} onChange={(e) => update("bio", e.target.value)} /></label>
+        <div className={styles.countGrid}>
+          <label className={styles.field}>Quantidade de fotos<input type="number" min={1} max={300} step={1} className={inputClass} value={form.photoCount} onChange={(e) => update("photoCount", Math.max(0, Number(e.target.value) || 0))} /><span className={styles.help}>f1.webp até f{Math.max(1, form.photoCount)}.webp</span></label>
+          <label className={styles.field}>Quantidade de vídeos<input type="number" min={0} max={300} step={1} className={inputClass} value={form.videoCount} onChange={(e) => update("videoCount", Math.max(0, Number(e.target.value) || 0))} /><span className={styles.help}>{form.videoCount ? `v1.mp4 até v${form.videoCount}.mp4` : "Sem vídeos"}</span></label>
         </div>
-        <p className="text-xs text-[var(--muted-foreground)]">Fotos: /images/{form.slug || "slug"}/f1.webp · Vídeos: /media/{form.slug || "slug"}/v1.mp4</p>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.isPublished} onChange={(e) => update("isPublished", e.target.checked)} /> Publicada na plataforma</label>
+        <p className={styles.help}>Fotos: /images/{form.slug || "slug"}/f1.webp · Vídeos: /media/{form.slug || "slug"}/v1.mp4</p>
+        <label className={styles.checkbox}><input type="checkbox" checked={form.isPublished} onChange={(e) => update("isPublished", e.target.checked)} /> Publicada na plataforma</label>
         {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
         <button disabled={saving} className="w-full rounded-lg bg-purple-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-purple-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:opacity-60">{saving ? "Salvando…" : editing ? "Salvar alterações" : "Cadastrar modelo"}</button>
       </form>

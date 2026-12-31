@@ -1,0 +1,97 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+}
+
+.field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--foreground);
+  font-size: 14px;
+}
+
+.input {
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
+  padding: 9px 12px;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 14px;
+}
+
+.input:focus-visible,
+.coverPath:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.coverPath {
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
+}
+
+.coverPrefix {
+  flex: none;
+  border-right: 1px solid var(--border);
+  background: var(--muted);
+  padding: 11px 12px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.coverFile {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  padding: 0 12px;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 14px;
+}
+
+.help {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.countGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--foreground);
+  font-size: 14px;
+}
+
+@media (max-width: 600px) {
+  .form {
+    padding: 16px;
+  }
+
+  .countGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
