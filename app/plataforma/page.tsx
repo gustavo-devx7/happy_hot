@@ -24,15 +24,7 @@ export default async function PlataformaPage() {
     console.error("Nao foi possivel carregar as modelos cadastradas:", error)
   }
 
-  const models: Modelo[] = [{
-    id: -1,
-    nome: "Mel Santos",
-    slug: "@dix.mel_01",
-    pasta: "/mel-santos",
-    totalFotos: 9,
-    totalVideos: 9,
-    foto: "/images/mel-santos/f1.webp",
-  }, ...rows.map((row) => ({
+  const models: Modelo[] = rows.map((row) => ({
     id: row.id,
     nome: row.name,
     slug: row.handle || `/${row.slug}`,
@@ -40,7 +32,7 @@ export default async function PlataformaPage() {
     totalFotos: row.photo_count,
     totalVideos: row.video_count,
     foto: row.cover_image,
-  }))]
+  }))
 
   return <VitrineClient modelos={models} />
 }
