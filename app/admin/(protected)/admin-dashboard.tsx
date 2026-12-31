@@ -78,27 +78,23 @@ function MetricCard({
   if (accent) {
     return (
       <article
-        className="min-h-[148px] rounded-[20px] p-6 sm:p-7"
-        style={{
-          background: "linear-gradient(135deg, #180f1b, #161018)",
-          boxShadow: "0 16px 48px rgba(24, 15, 27, 0.25)",
-          padding: "24px",
-        }}
+        className="min-h-[148px] rounded-xl border p-6"
+        style={{ background: "var(--accent)", borderColor: "var(--ring)", color: "var(--accent-foreground)", padding: "24px" }}
       >
-        <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-purple-300">
+        <p className="text-sm font-medium opacity-80">
           {label}
         </p>
-        <h3 className="mt-3 text-[28px] font-normal leading-none tracking-tight text-white">
+        <h3 className="mt-3 text-3xl font-semibold leading-none tabular-nums">
           {value}
         </h3>
-        <p className="mt-2 text-sm text-purple-100/60">{sub}</p>
+        <p className="mt-2 text-sm opacity-75">{sub}</p>
       </article>
     )
   }
 
   return (
     <article
-      className="min-h-[148px] rounded-[20px] border p-6 sm:p-7"
+      className="min-h-[148px] rounded-xl border p-6"
       style={{
         background: "var(--card)",
         borderColor: "var(--border)",
@@ -107,13 +103,13 @@ function MetricCard({
       }}
     >
       <p
-        className="text-[10px] font-semibold uppercase tracking-[0.22em]"
+        className="text-sm font-medium"
         style={{ color: "var(--muted-foreground)" }}
       >
         {label}
       </p>
       <h3
-        className="mt-3 text-[28px] font-normal leading-none tracking-tight"
+        className="mt-3 text-3xl font-semibold leading-none tabular-nums"
         style={{ color: "var(--foreground)" }}
       >
         {value}
@@ -256,7 +252,10 @@ export function AdminDashboard({ data }: { data: AdminDashboardData }) {
       {/* ── visão geral ── */}
       <TabsContent value="visao-geral" className="space-y-6">
         {/* metric cards */}
-        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+        <div
+          className="grid gap-6 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4"
+          style={{ gap: "24px", columnGap: "24px", rowGap: "24px" }}
+        >
           <MetricCard
             label="Faturamento novo"
             value={formatCurrency(summary.newCustomerRevenueCents)}
@@ -276,47 +275,51 @@ export function AdminDashboard({ data }: { data: AdminDashboardData }) {
           <MetricCard
             label="Clientes"
             value={String(summary.totalCustomersCount)}
-            sub={`${summary.newCustomersCount} novos · ${summary.recurringCustomersCount} recorrentes`}
+            sub={`${summary.newCustomersCount} novos, ${summary.recurringCustomersCount} recorrentes`}
           />
         </div>
 
         {/* distribution + quick read */}
-        <div className="grid gap-6 lg:grid-cols-[1.35fr_0.85fr]">
+        <div
+          className="grid gap-6 lg:grid-cols-[1.35fr_0.85fr]"
+          style={{ gap: "24px", columnGap: "24px", rowGap: "24px" }}
+        >
           <article
-            className="min-h-[220px] space-y-6 rounded-[24px] border p-6 sm:p-7"
+            className="min-h-[220px] space-y-6 rounded-xl border p-6 sm:p-7"
             style={{ background: "var(--card)", borderColor: "var(--border)", padding: "24px" }}
           >
             <div>
               <p
-                className="text-[10px] font-semibold uppercase tracking-[0.22em]"
+                className="text-sm font-medium"
                 style={{ color: "var(--muted-foreground)" }}
               >
                 Base de clientes
               </p>
               <h3
-                className="mt-1 text-xl font-normal"
+                className="mt-1 text-xl font-semibold"
                 style={{ color: "var(--foreground)" }}
               >
                 Distribuição da operação
               </h3>
             </div>
-            <div className="space-y-6">
+            <div className="flex flex-col" style={{ gap: 24 }}>
               <BarRow label="Novos" count={summary.newCustomersCount} pct={newPct} variant="green" />
               <BarRow label="Recorrentes" count={summary.recurringCustomersCount} pct={recurringPct} variant="dark" />
             </div>
           </article>
 
           <article
-            className="space-y-4 rounded-[24px] border p-6 sm:p-7"
+            className="rounded-xl border p-6 sm:p-7"
             style={{ background: "var(--secondary)", borderColor: "var(--border)", padding: "24px" }}
           >
             <p
-              className="text-[10px] font-semibold uppercase tracking-[0.22em]"
+              className="text-sm font-medium"
               style={{ color: "var(--muted-foreground)" }}
             >
               Leitura rápida
             </p>
             {/* quick stat cards */}
+            <div className="mt-4 flex flex-col" style={{ gap: 12 }}>
             {[
               { label: "Ticket por cliente", value: formatCurrency(avgTicket) },
               { label: "Média de pagamentos", value: avgPayments },
@@ -337,6 +340,7 @@ export function AdminDashboard({ data }: { data: AdminDashboardData }) {
                 </p>
               </div>
             ))}
+            </div>
           </article>
         </div>
       </TabsContent>
@@ -344,7 +348,7 @@ export function AdminDashboard({ data }: { data: AdminDashboardData }) {
       {/* ── clientes ── */}
       <TabsContent value="clientes">
         <section
-          className="overflow-hidden rounded-[24px] border"
+          className="overflow-hidden rounded-xl border"
           style={{ background: "var(--card)", borderColor: "var(--border)" }}
         >
           {/* header */}
@@ -353,13 +357,13 @@ export function AdminDashboard({ data }: { data: AdminDashboardData }) {
             style={{ borderColor: "var(--border)" }}
           >
             <p
-              className="text-[10px] font-semibold uppercase tracking-[0.22em]"
+              className="text-sm font-medium"
               style={{ color: "var(--muted-foreground)" }}
             >
               Clientes
             </p>
             <h3
-              className="mt-1 text-xl font-normal"
+              className="mt-1 text-xl font-semibold"
               style={{ color: "var(--foreground)" }}
             >
               Tabela consolidada por e-mail

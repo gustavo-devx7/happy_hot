@@ -25,7 +25,7 @@ function ThemeToggle() {
       type="button"
       aria-label={isDark ? "Ativar tema claro" : "Ativar tema escuro"}
       title={isDark ? "Ativar tema claro" : "Ativar tema escuro"}
-      className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/8 text-white/80 transition hover:bg-white/14 hover:text-white"
+      className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] transition hover:bg-[var(--muted)] hover:text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
     >
       {isDark ? <Sun aria-hidden="true" size={18} /> : <Moon aria-hidden="true" size={18} />}
     </button>
@@ -41,85 +41,50 @@ export function AdminPageClient({
   dashboardData: AdminDashboardData
   loadError: string | null
 }) {
+  const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
   return (
-    <main
-      className="min-h-screen"
-      style={{ background: "var(--background)" }}
-    >
-      {/* ── wrapper centralizado ── */}
-      <div className="mx-auto w-full max-w-[1480px] px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
+    <main className="min-h-screen" style={{ background: "var(--background)" }}>
+      <header className="border-b" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
+        <div className="mx-auto flex w-full max-w-[1480px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-10">
+          <div className="flex items-center gap-6">
+            <img src="/images/happy-hot-logo.svg" alt="Happy Hot Admin" className="h-7 w-32 object-contain object-left" />
+            <nav aria-label="Principal" className="flex items-center gap-1 text-sm">
+              <Link href="/admin" aria-current="page" className={`rounded-md px-3 py-1.5 font-medium ${focus}`} style={{ background: "var(--accent)", color: "var(--accent-foreground)" }}>
+                Painel
+              </Link>
+              <Link href="/admin/modelos" className={`rounded-md px-3 py-1.5 transition hover:bg-[var(--muted)] ${focus}`} style={{ color: "var(--muted-foreground)" }}>
+                Modelos
+              </Link>
+            </nav>
+          </div>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <form action={logoutAdmin}>
+              <button type="submit" className={`inline-flex h-9 items-center rounded-lg border border-[var(--border)] px-4 text-sm font-medium transition hover:bg-[var(--muted)] ${focus}`}>
+                Sair
+              </button>
+            </form>
+          </div>
+        </div>
+      </header>
+
+      <div className="mx-auto w-full max-w-[1480px] px-4 py-8 sm:px-6 lg:px-10">
         <div className="flex flex-col gap-8">
-
-          {/* ── header card ── */}
-          <div
-            className="relative overflow-hidden rounded-[28px]"
-            style={{
-              background: "linear-gradient(135deg, #180f1b 0%, #161018 100%)",
-              boxShadow: "0 18px 50px rgba(24,15,27,0.18)",
-            }}
-          >
-            {/* glow decorativo */}
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -left-16 -top-16 h-64 w-64 rounded-full"
-              style={{
-                background: "radial-gradient(circle, rgba(149, 30, 201, 0.12) 0%, transparent 70%)",
-              }}
-            />
-
-            {/* ── topbar: badge + controles ── */}
-            <div className="relative flex flex-col gap-4 border-b border-white/[0.07] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-              <img src="/images/happy-hot-logo.svg" alt="Happy Hot Admin" className="h-8 w-36 object-contain object-left" />
-
-              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                <Link href="/admin/modelos" className="inline-flex h-9 items-center rounded-xl bg-purple-600 px-4 text-xs font-semibold text-white transition hover:bg-purple-500">
-                  Gerenciar modelos
-                </Link>
-                <ThemeToggle />
-                <form action={logoutAdmin}>
-                  <button
-                    type="submit"
-                    className="inline-flex h-9 items-center justify-center rounded-xl border border-white/10 bg-white/6 px-4 text-xs font-medium text-white/80 transition hover:bg-white/12 hover:text-white"
-                  >
-                    Sair
-                  </button>
-                </form>
-              </div>
-            </div>
-
-            {/* ── headline ── */}
-            <div className="relative px-5 py-8 sm:px-8 sm:py-10 lg:py-12">
-              <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.24em] text-purple-300">Visão do negócio</p>
-              <h1 className="max-w-5xl text-3xl font-medium tracking-tight text-white sm:text-4xl sm:leading-snug">
-                Receita, clientes e recorrência em um único painel.
-              </h1>
-              <p className="mt-2 max-w-3xl text-sm leading-relaxed text-white/55">
-                Dados agregados por e-mail · leitura rápida da base · status de acesso · histórico de pagamentos.
-              </p>
-            </div>
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl" style={{ color: "var(--foreground)" }}>Painel</h1>
+            <p className="mt-1 text-sm" style={{ color: "var(--muted-foreground)" }}>
+              Receita, clientes e recorrência, agrupados por e-mail.
+            </p>
           </div>
 
-          {/* ── error banner ── */}
           {loadError && (
-            <div
-              className="rounded-2xl border border-amber-300/40 px-6 py-5"
-              style={{ background: "var(--muted)" }}
-            >
-              <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-amber-500">
-                Falha ao carregar dados
-              </p>
-              <h2 className="mt-1 text-lg font-normal" style={{ color: "var(--foreground)" }}>
-                O painel abriu, mas a base não respondeu.
-              </h2>
-              <p className="mt-1.5 text-sm leading-relaxed" style={{ color: "var(--muted-foreground)" }}>
-                {loadError}
-              </p>
+            <div role="alert" className="rounded-xl border p-5" style={{ background: "var(--muted)", borderColor: "var(--destructive-foreground)" }}>
+              <h2 className="font-semibold" style={{ color: "var(--foreground)" }}>Não foi possível carregar os dados</h2>
+              <p className="mt-1 text-sm leading-relaxed" style={{ color: "var(--muted-foreground)" }}>{loadError}</p>
             </div>
           )}
 
-          {/* ── dashboard ── */}
           <AdminDashboard data={dashboardData} />
-
         </div>
       </div>
     </main>
