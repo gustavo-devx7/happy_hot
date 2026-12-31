@@ -1509,6 +1509,7 @@ video {
 .hh-page .hh-banner-copy { display: grid; gap: 4px; align-self: end; margin-top: 25px; }
 .hh-page .hh-banner-copy b { color: #fff; font-size: 21px; font-weight: 750; letter-spacing: -.025em; }
 .hh-page .hh-banner-copy small { color: #a99fac; font-size: 14px; }
+.hh-page .hh-banner-location { position: absolute; top: 20px; right: 12px; max-width: calc(100% - 125px); color: #f2eaf4; font-size: 12px; font-weight: 600; line-height: 1.35; text-align: right; text-shadow: 0 1px 8px rgba(0,0,0,.55); }
 .hh-page .hh-banner-brand { align-self: end; margin: 0 1px 2px auto; color: #eee8f0; font-size: 14px; font-weight: 600; letter-spacing: -.04em; }
 .hh-page .hh-banner-brand b { color: #c187d2; font-weight: 500; }
 .hh-page .hh-carousel-dots { min-height: 28px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 1px 0 9px; background: #0c0a0d; border-radius: 0 0 12px 12px; }
@@ -1601,6 +1602,7 @@ video {
     .hh-page .hh-banner-copy { margin-top: 24px; }
     .hh-page .hh-banner-copy b { font-size: 19px; }
     .hh-page .hh-banner-copy small { font-size: 12px; }
+    .hh-page .hh-banner-location { top: 19px; right: 10px; max-width: calc(100% - 112px); font-size: 10px; }
     .hh-page .hh-banner-brand { font-size: 12px; }
     .hh-page .hh-carousel-dots { min-height: 26px; gap: 5px; padding-bottom: 8px; }
     .hh-page .hh-intro { grid-template-columns: 1fr; gap: 17px; padding: 61px 5px 51px; }

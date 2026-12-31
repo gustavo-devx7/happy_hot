@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type TransitionEvent as ReactTransitionEvent, type WheelEvent as ReactWheelEvent } from "react"
@@ -8,6 +8,8 @@ import SvgIcone from "@/components/svg-icone"
 import { banks } from "react-bancos"
 import { formatBrazilianPhone, formatCpf, getCaktoFingerprint, isValidCpf, normalizeBrazilianPhone } from "@/lib/cakto-client"
 import "./conteudo.css"
+import "./pix-modal.css"
+import "./activity-toasts.css"
 
 type Post = {
     video: string
@@ -25,6 +27,114 @@ const posts: Post[] = [
 
 const bannerImages = [1, 2, 3, 4, 5, 6].map((number) => `/images/banner${number}.webp`)
 const popupImages = ["/images/popup1.webp", "/images/popup2.webp", "/images/popup3.webp"]
+
+type ActivityModel = { id: number; identifier: string; slug: string; photo: string }
+type ActivityNotice = ActivityModel & { message: string; key: number }
+
+const activityMessages = [
+    (identifier: string) => `${identifier} está a ${Math.floor(Math.random() * 15) + 1} km de você, venha ver`,
+    (identifier: string) => `${identifier} está disponível agora, venha conversar`,
+    (identifier: string) => `${identifier} está ao vivo, venha ver a live privada`,
+    (identifier: string) => `${identifier} está gravando um áudio pra você, venha ouvir`,
+    (identifier: string) => `${identifier} está a poucos km de você, venha conhecer!`,
+    (identifier: string) => `${identifier} está online agora, venha conversar!`,
+    (identifier: string) => `${identifier} quer chamar sua atenção, venha descobrir!`,
+    (identifier: string) => `${identifier} está esperando sua mensagem!`,
+    (identifier: string) => `${identifier} acabou de entrar, venha dar um oi!`,
+    (identifier: string) => `${identifier} está ao vivo agora, venha assistir!`,
+    (identifier: string) => `${identifier} preparou algo especial para você!`,
+    (identifier: string) => `${identifier} quer conhecer você melhor, venha conversar!`,
+    (identifier: string) => `${identifier} está disponível agora, não perca!`,
+    (identifier: string) => `${identifier} deixou uma mensagem para você!`,
+    (identifier: string) => `Tem alguém pertinho de você: ${identifier}!`,
+    (identifier: string) => `${identifier} acabou de visitar seu perfil!`,
+    (identifier: string) => `${identifier} está esperando você na sala privada!`,
+    (identifier: string) => `${identifier} tem uma surpresa para você, venha conferir!`,
+    (identifier: string) => `${identifier} quer bater um papo agora!`,
+    (identifier: string) => `${identifier} acabou de publicar um vídeo, venha assistir!`,
+    (identifier: string) => `${identifier} está gravando um áudio, venha ouvir!`,
+    (identifier: string) => `${identifier} demonstrou interesse em você, descubra quem é!`,
+    (identifier: string) => `${identifier} está disponível para uma conversa privada!`,
+    (identifier: string) => `Você tem um novo motivo para entrar: ${identifier} está online!`,
+]
+
+function ActivityToasts({ disabled, onOpenPix }: { disabled: boolean; onOpenPix: () => void }) {
+    const [notice, setNotice] = useState<ActivityNotice | null>(null)
+
+    useEffect(() => {
+        let nextTimer: number | null = null
+        let hideTimer: number | null = null
+        let cancelled = false
+
+        const loadModels = async () => {
+            try {
+                const response = await fetch("/api/modelos/toasts", { cache: "no-store" })
+                if (!response.ok) return
+                const models = await response.json() as ActivityModel[]
+                if (cancelled || models.length === 0) return
+
+                const melSantos: ActivityModel = {
+                    id: -1,
+                    identifier: "Mel Santos",
+                    slug: "",
+                    photo: "/images/perfilModelo.jpg",
+                }
+                let modelDeck: ActivityModel[] = []
+                let lastModelId: number | null = null
+                let firstToast = true
+                const showNext = () => {
+                    let model: ActivityModel | undefined
+                    if (firstToast) {
+                        model = melSantos
+                        firstToast = false
+                    }
+                    if (!model) {
+                        if (modelDeck.length === 0) {
+                            modelDeck = [...models]
+                            for (let index = modelDeck.length - 1; index > 0; index--) {
+                                const swapIndex = Math.floor(Math.random() * (index + 1))
+                                ;[modelDeck[index], modelDeck[swapIndex]] = [modelDeck[swapIndex], modelDeck[index]]
+                            }
+                            if (modelDeck.length > 1 && modelDeck[0].id === lastModelId) {
+                                ;[modelDeck[0], modelDeck[1]] = [modelDeck[1], modelDeck[0]]
+                            }
+                        }
+                        model = modelDeck.shift()!
+                    }
+                    lastModelId = model.id
+                    const message = activityMessages[Math.floor(Math.random() * activityMessages.length)](model.identifier)
+
+                    setNotice({ ...model, message, key: Date.now() })
+                    hideTimer = window.setTimeout(() => setNotice(null), 4200)
+                    nextTimer = window.setTimeout(showNext, 5400 + Math.random() * 1200)
+                }
+
+                nextTimer = window.setTimeout(showNext, 1500)
+            } catch (error) {
+                console.error("Não foi possível carregar os avisos das modelos:", error)
+            }
+        }
+
+        void loadModels()
+        return () => {
+            cancelled = true
+            if (nextTimer !== null) window.clearTimeout(nextTimer)
+            if (hideTimer !== null) window.clearTimeout(hideTimer)
+        }
+    }, [])
+
+    if (disabled || !notice) return null
+    return <div key={notice.key} className="hh-activity-toast-stack">
+        <div className="hh-activity-toast" role="status" aria-live="polite">
+            <button type="button" className="hh-activity-toast-link" onClick={() => { setNotice(null); onOpenPix() }}>
+                <img src={notice.photo} alt="" />
+                <span><strong>{notice.identifier}</strong><small>{notice.message}</small></span>
+            </button>
+            <button type="button" className="hh-activity-toast-close" onClick={() => setNotice(null)} aria-label="Fechar aviso">×</button>
+        </div>
+        <div className="hh-activity-toast-progress" aria-hidden="true"><span /></div>
+    </div>
+}
 
 function PopupCarousel() {
     const [activeImage, setActiveImage] = useState(0)
@@ -62,7 +172,7 @@ function PopupCarousel() {
     )
 }
 
-function BannerCarousel() {
+function BannerCarousel({ city }: { city: string }) {
     const [carouselIndex, setCarouselIndex] = useState(bannerImages.length)
     const [dragOffset, setDragOffset] = useState(0)
     const [isDragging, setIsDragging] = useState(false)
@@ -175,6 +285,7 @@ function BannerCarousel() {
             <a className="hh-banner-meta" href="#assinaturas">
                 <img className="hh-banner-avatar" src="/images/perfilModelo.jpg" alt="" />
                 <span className="hh-banner-copy"><b>Posso ser sua 😈</b><small>@melsantos</small></span>
+                {city && <span className="hh-banner-location">Ela está em {city} agora!</span>}
                 <span className="hh-banner-brand">happy <b>hot</b></span>
             </a>
             <div className="hh-carousel-dots" role="group" aria-label="Escolher banner">
@@ -188,12 +299,25 @@ function BannerCarousel() {
 
 
 export default function PrivacyPage() {
+    const [leadCity, setLeadCity] = useState("")
+
+    useEffect(() => {
+        let cancelled = false
+        fetch("/api/lead-location", { cache: "no-store" })
+            .then((response) => response.ok ? response.json() as Promise<{ city?: string }> : null)
+            .then((location) => {
+                if (!cancelled && location?.city) setLeadCity(location.city)
+            })
+            .catch(() => undefined)
+        return () => { cancelled = true }
+    }, [])
+
     // FAQ state
     const [openFaq, setOpenFaq] = useState<number | null>(null)
 
     // PIX Modal states
     const [pixModalOpen, setPixModalOpen] = useState(false)
-    const [pixStep, setPixStep] = useState<"form" | "loading" | "bank" | "pix" | "success" | "card-pending" | "error">("form")
+    const [pixStep, setPixStep] = useState<"method" | "form" | "loading" | "bank" | "pix" | "success" | "card-pending" | "error">("method")
     const [paymentMethod, setPaymentMethod] = useState<"pix" | "card">("pix")
     const [bankSearch, setBankSearch] = useState("")
     const [pixCopied, setPixCopied] = useState(false)
@@ -216,6 +340,7 @@ export default function PrivacyPage() {
     const pixCountdownRef = useRef<number | null>(null)
 
     const abrirPixDireto = (planLabel: string, amount: number) => {
+        void fetch("/api/pix/create", { method: "GET", cache: "no-store" }).catch(() => undefined)
         setPaymentMethod("pix")
         setPixPlanLabel(planLabel)
         setPixAmount(amount)
@@ -227,7 +352,7 @@ export default function PrivacyPage() {
         setPixFormEmailError("")
         setPixFormPhoneError("")
         setPixFormCpfError("")
-        setPixStep("form")
+        setPixStep("method")
         setPixModalOpen(true)
     }
 
@@ -409,7 +534,7 @@ export default function PrivacyPage() {
 
     const fecharPixModal = () => {
         setPixModalOpen(false)
-        setPixStep("form")
+        setPixStep("method")
         setPixCode("")
         setPixQrUrl("")
         setPixTransactionId("")
@@ -439,8 +564,8 @@ export default function PrivacyPage() {
                     <div className="hh-hero-shade" />
                     <div className="hh-profile-card">
                         <img className="hh-avatar" src="/images/perfilModelo.jpg" alt="Retrato de Mel Santos" />
-                        <div className="hh-profile-copy"><h1>Mel Santos<span className="hh-verified" aria-label="perfil verificado">✓</span></h1><p>@melsantos</p></div>
-                        <BannerCarousel />
+                        <div className="hh-profile-copy"><h1>Mel Santos, 21<span className="hh-verified" aria-label="perfil verificado">✓</span></h1><p>@melsantos</p></div>
+                        <BannerCarousel city={leadCity} />
                     </div>
                 </section>
                 <section className="hh-preview-section" aria-labelledby="hh-preview-title"><div className="hh-section-heading"><div><span className="hh-kicker">UM GOSTINHO DO QUE VEM AÍ</span><h2 id="hh-preview-title">Prévia exclusiva 🔥</h2></div><span className="hh-private-pill"><span /> conteúdo privado 🚫</span></div>
@@ -454,131 +579,74 @@ export default function PrivacyPage() {
                 <a href="/whatsapp" className="hh-whatsapp"><span className="hh-whatsapp-icon" aria-hidden="true"><svg viewBox="0 0 32 32" width="22" height="22" fill="currentColor"><path d="M16.02 3C8.86 3 3.04 8.8 3.04 15.94c0 2.28.6 4.5 1.74 6.47L3 29l6.77-1.77a13 13 0 0 0 6.24 1.58h.01C23.18 28.81 29 23 29 15.86 29 12.4 27.65 9.15 25.2 6.7A12.9 12.9 0 0 0 16.02 3Zm0 23.62h-.01c-1.9 0-3.77-.51-5.4-1.48l-.39-.23-4.02 1.05 1.07-3.91-.25-.4a10.76 10.76 0 0 1-1.65-5.71c0-5.89 4.8-10.68 10.7-10.68 2.85 0 5.54 1.11 7.56 3.13a10.6 10.6 0 0 1 3.13 7.55c0 5.89-4.8 10.68-10.74 10.68Zm5.87-8c-.32-.16-1.9-.94-2.19-1.05-.3-.1-.51-.16-.73.16-.21.32-.84 1.05-1.03 1.27-.19.21-.38.24-.7.08-.32-.16-1.35-.5-2.57-1.59-.95-.84-1.59-1.88-1.78-2.2-.19-.32-.02-.49.14-.65.14-.14.32-.38.48-.57.19-.19.21-.32.32-.54.1-.21.05-.4-.03-.56-.08-.16-.73-1.75-1-2.39-.27-.62-.53-.54-.73-.55h-.62c-.21 0-.56.08-.86.4-.3.32-1.13 1.1-1.13 2.69s1.16 3.12 1.32 3.34c.16.21 2.28 3.48 5.52 4.88.77.33 1.37.53 1.83.68.77.24 1.47.13 2.02.13.62-.09 1.9-.78 2.17-1.53.27-.75.27-1.4.19-1.53-.08-.14-.3-.22-.62-.38Z" /></svg></span><span><b>Converse comigo no WhatsApp 🥵</b><small>Chama no WhatsApp e vem falar com a gente.</small></span><span className="hh-whatsapp-link">Conversar <b>→</b></span></a>
                 <section className="hh-faq" aria-labelledby="hh-faq-title"><div className="hh-faq-intro"><span className="hh-kicker">TUDO BEM EXPLICADO</span><h2 id="hh-faq-title">Ficou com<br />alguma dúvida?</h2><p>Respondemos as perguntas mais comuns por aqui.</p></div><div className="hh-faq-list">{faqItems.map((item, index) => <div key={item.q} className={`hh-faq-item ${openFaq === index ? "is-open" : ""}`}><button aria-expanded={openFaq === index} onClick={() => setOpenFaq(openFaq === index ? null : index)}><span>{item.q}</span><i aria-hidden="true">{openFaq === index ? "−" : "+"}</i></button><div className="hh-faq-answer">{item.a}</div></div>)}</div></section>
             </main>
+            <ActivityToasts disabled={pixModalOpen} onOpenPix={() => abrirPixDireto("Acesso completo", 19.90)} />
             <footer className="hh-footer"><a className="hh-brand" href="#inicio"><span className="hh-brand-mark">h</span><span>happy <b>hot</b></span></a><span>Conteúdo exclusivo para maiores de 18 anos.</span><span>© {new Date().getFullYear()} Happy Hot</span></footer>
             {/* PIX Modal */}
-            {
-                pixModalOpen && (
-                    <div onClick={(e) => e.target === e.currentTarget && fecharPixModal()} className="pix-overlay">
-                        <div className="pix-modal">
-                            <PopupCarousel />
-                            <div className="pix-header">
-                                <div>
-                                    <div className="pix-header-label">Pagamento via Pix</div>
-                                    <div className="pix-header-amount">{pixPlanLabel} – R$ {pixAmount.toFixed(2).replace('.', ',')}</div>
-                                </div>
-                                <button onClick={fecharPixModal} className="pix-close">✕</button>
+            {pixModalOpen && (
+                <div className="pix-overlay pix-roxo" onClick={(event) => event.target === event.currentTarget && fecharPixModal()} onKeyDown={(event) => event.key === "Escape" && fecharPixModal()}>
+                    <div className="pix-modal" role="dialog" aria-modal="true" aria-label="Pagamento" tabIndex={-1}>
+                        <div className="pix-header">
+                            <div className="pix-header-top">
+                                <div className="pix-header-label">{pixStep === "method" ? "Escolha a forma de pagamento" : paymentMethod === "card" ? "Pagamento via cartão" : "Pagamento via Pix"}</div>
+                                <button type="button" onClick={fecharPixModal} className="pix-close" aria-label="Fechar">×</button>
                             </div>
-
-                            {pixStep === "form" && (
-                                <div className="pix-form">
-                                    <p className="pix-form-desc">Escolha como deseja pagar e confirme seus dados.</p>
-                                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 14 }}>
-                                        <button type="button" onClick={() => setPaymentMethod("pix")} className="pix-submit" style={{ opacity: paymentMethod === "pix" ? 1 : 0.55 }}>Pix</button>
-                                        <button type="button" onClick={() => setPaymentMethod("card")} className="pix-submit" style={{ opacity: paymentMethod === "card" ? 1 : 0.55 }}>Cartão</button>
-                                    </div>
-                                    <p className="pix-form-desc">Confirme seus dados para gerar o PIX 🔒</p>
-                                    <div className="pix-field">
-                                        <label>Nome completo</label>
-                                        <input
-                                            type="text"
-                                            placeholder="Seu nome completo"
-                                            maxLength={100}
-                                            value={pixFormName}
-                                            onChange={(e) => setPixFormName(e.target.value)}
-                                            className={pixFormNameError ? 'error' : ''}
-                                        />
-                                        {pixFormNameError && <span className="pix-error">{pixFormNameError}</span>}
-                                    </div>
-                                    <div className="pix-field">
-                                        <label>E-mail</label>
-                                        <input
-                                            type="email"
-                                            placeholder="seu@email.com"
-                                            maxLength={255}
-                                            value={pixFormEmail}
-                                            onChange={(e) => setPixFormEmail(e.target.value)}
-                                            className={pixFormEmailError ? 'error' : ''}
-                                        />
-                                        {pixFormEmailError && <span className="pix-error">{pixFormEmailError}</span>}
-                                    </div>
-                                    {paymentMethod === "pix" && <>
-                                        <div className="pix-field">
-                                            <label>Celular com DDD</label>
-                                            <input type="tel" autoComplete="tel" inputMode="tel" placeholder="(11) 99999-9999" maxLength={15} value={pixFormPhone} onChange={(e) => setPixFormPhone(formatBrazilianPhone(e.target.value))} className={pixFormPhoneError ? 'error' : ''} />
-                                            {pixFormPhoneError && <span className="pix-error">{pixFormPhoneError}</span>}
-                                        </div>
-                                        <div className="pix-field">
-                                            <label>CPF</label>
-                                            <input type="text" autoComplete="off" inputMode="numeric" placeholder="000.000.000-00" maxLength={14} value={pixFormCpf} onChange={(e) => setPixFormCpf(formatCpf(e.target.value))} className={pixFormCpfError ? 'error' : ''} />
-                                            {pixFormCpfError && <span className="pix-error">{pixFormCpfError}</span>}
-                                        </div>
-                                    </>}
-                                    {paymentMethod === "pix" ? (<button onClick={confirmarDadosEGerarPix} className="pix-submit">Gerar PIX</button>) : pixFormName.trim().length >= 3 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(pixFormEmail.trim()) ? (<CaktoCardForm name={pixFormName.trim()} email={pixFormEmail.trim()} amount={pixAmount} product="content" onSuccess={(transactionId, paid) => { setPixTransactionId(transactionId); setPixStep(paid ? "success" : "card-pending") }} />) : <p className="pix-disclaimer">Informe seu nome e e-mail para continuar com o cartão.</p>}
-                                    <p className="pix-disclaimer">🔒 Dados usados apenas para emissão do pagamento</p>
+                            <div className="pix-header-amount">R$ {pixAmount.toFixed(2).replace('.', ',')}</div>
+                            <div className="pix-header-plan">{pixPlanLabel}</div>
+                        </div>
+                        {pixStep !== "error" && <ol className="pix-steps">{["Método", "Dados", "Pagamento", "Acesso"].map((nome, index) => {
+                            const current = pixStep === "success" ? 3 : ["bank", "pix", "card-pending", "loading"].includes(pixStep) ? 2 : pixStep === "form" ? 1 : 0
+                            return <li key={nome} className={index <= current ? "ativo" : ""} aria-current={index === current ? "step" : undefined}>{nome}</li>
+                        })}</ol>}
+                        <div className="pix-body">
+                            <PopupCarousel />
+                            {pixStep === "method" && <div className="pix-method-step">
+                                <p className="pix-form-desc">Escolha como deseja pagar.</p>
+                                <div className="pix-methods">
+                                    <button type="button" onClick={() => { setPaymentMethod("pix"); setPixStep("form") }} className="pix-method"><strong>Pix</strong><small>Copia e cola ou QR Code</small></button>
+                                    <button type="button" onClick={() => { setPaymentMethod("card"); setPixStep("form") }} className="pix-method"><strong>Cartão</strong><small>Processado pela Cakto</small></button>
                                 </div>
-                            )}
-
-                            {pixStep === "card-pending" && (<div className="pix-waiting" style={{ padding: 28, textAlign: "center" }}><div className="pix-blink" /><span>Pagamento enviado. Aguardando a confirmação da Cakto...</span></div>)}
-
-                            {pixStep === "loading" && (
-                                <div className="pix-loading">
-                                    <div className="pix-spinner" />
-                                    <p className="pix-loading-title">Gerando seu PIX...</p>
-                                    <p className="pix-loading-sub">Aguarde um instante</p>
-                                </div>
-                            )}
-
-                            {pixStep === "bank" && (
-                                <div className="pix-bank-select">
-                                    <h3>Qual banco você prefere utilizar?</h3>
-                                    <p>Escolha seu banco. Vamos preparar o Pix para você copiar.</p>
-                                    <div className="pix-bank-search"><span aria-hidden="true">⌕</span><input aria-label="Pesquisar banco" placeholder="Pesquisar banco" value={bankSearch} onChange={(e) => setBankSearch(e.target.value)} /></div>
-                                    <div className="pix-bank-list" role="list" aria-label="Bancos disponíveis">
-        {bancosFiltrados.map((banco) => { const icone = bancosIcones[banco]; const Icon = banks.find(({ slug }) => slug === icone.nome)?.Icon; return <button type="button" key={banco} className="pix-bank-option" onClick={() => selecionarBanco(banco)}><span className="pix-bank-icon">{Icon ? <Icon size={32} radius={8} className="pix-bank-svg" title={banco} /> : <SvgIcone nome={icone.nome} cor="#ffffff" tamanho={32} className="pix-bank-svg" />}</span><span>{banco.trim()}</span><span className="pix-bank-arrow">›</span></button> })}
-                                        {bancosFiltrados.length === 0 && <p className="pix-bank-empty">Nenhum banco encontrado.</p>}
-                                    </div>
-                                    <button type="button" className="pix-bank-skip" onClick={() => selecionarBanco("Outros bancos")}>Continuar sem escolher</button>
-                                </div>
-                            )}
-
-                            {pixStep === "pix" && (
-                                <div className="pix-content">
-                                    <button type="button" onClick={copiarPix} className="pix-copy pix-copy-again">{pixCopied ? "Copiar código novamente" : "Copiar código Pix"}</button>
-                                    <button type="button" className="pix-bank-skip" onClick={() => setShowPixQr(!showPixQr)}>{showPixQr ? "Ocultar QR Code" : "Mostrar QR Code"}</button>
-                                    {showPixQr && <><p className="pix-scan-label">Escaneie o QR Code para pagar</p><div className="pix-qr-wrapper"><img src={pixQrUrl} alt="QR Code PIX" className="pix-qr" /></div></>}
-                                    <div className="pix-code-box">
-                                        <span className="pix-code">{pixCode}</span>
-                                        <button onClick={copiarPix} className="pix-copy">📋 Copiar</button>
-                                    </div>
-                                    <div className="pix-waiting">
-                                        <div className="pix-blink" />
-                                        <span>Aguardando pagamento...</span>
-                                    </div>
-                                    <button type="button" className="pix-bank-skip" onClick={() => { setBankSearch(""); setPixStep("bank") }}>Escolher outro banco</button>
-                                    <p className="pix-expiry">QR Code expira em <strong>{pixTimer}</strong></p>
-                                </div>
-                            )}
-
-                            {pixStep === "success" && (
-                                <div className="pix-success">
-                                    <div className="pix-success-icon">🎉</div>
-                                    <h3>Pagamento confirmado!</h3>
-                                    <p>Seu acesso foi liberado. Verifique seu e-mail para o login.</p>
-                                    <button onClick={fecharPixModal} className="pix-success-btn">Fechar</button>
-                                </div>
-                            )}
-
-                            {pixStep === "error" && (
-                                <div className="pix-error-state">
-                                    <div className="pix-error-icon">⚠️</div>
-                                    <p>{pixErrorMsg || 'Erro ao gerar PIX. Tente novamente.'}</p>
-                                    <button onClick={fecharPixModal} className="pix-error-btn">Fechar</button>
-                                </div>
-                            )}
+                            </div>}
+                            {pixStep === "form" && <div className="pix-form" onKeyDown={(event) => {
+                                if (event.key === "Enter" && paymentMethod === "pix" && event.target instanceof HTMLInputElement) confirmarDadosEGerarPix()
+                            }}>
+                                <button type="button" className="pix-back" onClick={() => setPixStep("method")}>‹ Alterar forma de pagamento</button>
+                                <p className="pix-form-desc">{paymentMethod === "pix" ? "Informe seus dados para gerar o Pix." : "Informe seus dados para pagar com cartão."}</p>
+                                <div className="pix-field"><label htmlFor="pix-name">Nome completo</label><input id="pix-name" type="text" autoComplete="name" placeholder="Seu nome completo" maxLength={100} value={pixFormName} onChange={(event) => setPixFormName(event.target.value)} className={pixFormNameError ? "error" : ""} />{pixFormNameError && <span className="pix-error">{pixFormNameError}</span>}</div>
+                                <div className="pix-field"><label htmlFor="pix-email">E-mail</label><input id="pix-email" type="email" autoComplete="email" placeholder="seu@email.com" maxLength={255} value={pixFormEmail} onChange={(event) => setPixFormEmail(event.target.value)} className={pixFormEmailError ? "error" : ""} />{pixFormEmailError && <span className="pix-error">{pixFormEmailError}</span>}</div>
+                                {paymentMethod === "pix" && <div className="pix-row">
+                                    <div className="pix-field"><label htmlFor="pix-phone">Celular com DDD</label><input id="pix-phone" type="tel" autoComplete="tel" inputMode="tel" placeholder="(11) 99999-9999" maxLength={15} value={pixFormPhone} onChange={(event) => setPixFormPhone(formatBrazilianPhone(event.target.value))} className={pixFormPhoneError ? "error" : ""} />{pixFormPhoneError && <span className="pix-error">{pixFormPhoneError}</span>}</div>
+                                    <div className="pix-field"><label htmlFor="pix-cpf">CPF</label><input id="pix-cpf" type="text" autoComplete="off" inputMode="numeric" placeholder="000.000.000-00" maxLength={14} value={pixFormCpf} onChange={(event) => setPixFormCpf(formatCpf(event.target.value))} className={pixFormCpfError ? "error" : ""} />{pixFormCpfError && <span className="pix-error">{pixFormCpfError}</span>}</div>
+                                </div>}
+                                {paymentMethod === "pix" ? <button type="button" onClick={confirmarDadosEGerarPix} className="pix-submit">Gerar Pix</button> : pixFormName.trim().length >= 3 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(pixFormEmail.trim()) ? <CaktoCardForm name={pixFormName.trim()} email={pixFormEmail.trim()} amount={pixAmount} product="content" onSuccess={(transactionId, paid) => { setPixTransactionId(transactionId); setPixStep(paid ? "success" : "card-pending") }} /> : <p className="pix-disclaimer">Informe seu nome e e-mail para continuar com o cartão.</p>}
+                                <p className="pix-disclaimer">🔒 Dados usados apenas para emissão do pagamento</p>
+                            </div>}
+                            {pixStep === "loading" && <div className="pix-loading pix-state"><div className="pix-spinner" /><p className="pix-loading-title">Gerando seu Pix...</p><p className="pix-loading-sub">Aguarde um instante</p></div>}
+                            {pixStep === "card-pending" && <div className="pix-waiting pix-state"><div className="pix-blink" /><span>Pagamento enviado. Aguardando a confirmação da Cakto...</span></div>}
+                            {pixStep === "bank" && <div className="pix-bank-select">
+                                <h3>Qual banco você prefere utilizar?</h3><p>Escolha seu banco. Vamos preparar o Pix para você copiar.</p>
+                                <div className="pix-bank-search"><span aria-hidden="true">⌕</span><input aria-label="Pesquisar banco" placeholder="Pesquisar banco" value={bankSearch} onChange={(event) => setBankSearch(event.target.value)} /></div>
+                                <div className="pix-bank-list" role="list" aria-label="Bancos disponíveis">{bancosFiltrados.map((banco) => {
+                                    const icone = bancosIcones[banco]
+                                    const Icon = banks.find(({ slug }) => slug === icone.nome)?.Icon
+                                    return <button type="button" key={banco} className="pix-bank-option" onClick={() => selecionarBanco(banco)}><span className="pix-bank-icon">{Icon ? <Icon size={32} radius={8} className="pix-bank-svg" title={banco} /> : <SvgIcone nome={icone.nome} cor="#ffffff" tamanho={32} className="pix-bank-svg" />}</span><span>{banco.trim()}</span><span className="pix-bank-arrow">›</span></button>
+                                })}{bancosFiltrados.length === 0 && <p className="pix-bank-empty">Nenhum banco encontrado.</p>}</div>
+                                <button type="button" className="pix-bank-skip" onClick={() => selecionarBanco("Outros bancos")}>Continuar sem escolher</button>
+                            </div>}
+                            {pixStep === "pix" && <div className="pix-content">
+                                <ol className="pix-howto"><li>Copie o código Pix.</li><li>No app do seu banco, abra Pix Copia e Cola.</li><li>Cole o código e confirme o pagamento.</li></ol>
+                                <div className="pix-code-box"><span className="pix-code">{pixCode}</span><button type="button" onClick={copiarPix} className="pix-copy">📋 Copiar</button></div>
+                                <button type="button" onClick={copiarPix} className="pix-submit pix-copy-again">{pixCopied ? "Copiar código novamente" : "Copiar código Pix"}</button><p className="pix-feedback" aria-live="polite">{pixCopied ? "✓ Código copiado" : ""}</p>
+                                <div className="pix-waiting"><div className="pix-blink" /><span>Aguardando pagamento...</span></div><p className="pix-expiry">QR Code expira em <strong>{pixTimer}</strong></p>
+                                <button type="button" className="pix-bank-skip" aria-expanded={showPixQr} onClick={() => setShowPixQr(!showPixQr)}>{showPixQr ? "Ocultar QR Code" : "Mostrar QR Code"}</button>
+                                {showPixQr && <><p className="pix-scan-label">Escaneie o QR Code para pagar</p><div className="pix-qr-wrapper"><img src={pixQrUrl} alt="QR Code Pix" className="pix-qr" /></div></>}
+                                <button type="button" className="pix-bank-skip" onClick={() => { setBankSearch(""); setPixStep("bank") }}>Escolher outro banco</button>
+                            </div>}
+                            {pixStep === "success" && <div className="pix-success pix-state"><div className="pix-success-icon">🎉</div><h3>Pagamento confirmado!</h3><p>Seu acesso foi liberado. Verifique seu e-mail para o login.</p><button type="button" onClick={fecharPixModal} className="pix-success-btn pix-submit">Fechar</button></div>}
+                            {pixStep === "error" && <div className="pix-error-state pix-state"><div className="pix-error-icon">⚠️</div><p>{pixErrorMsg || "Erro ao gerar Pix. Tente novamente."}</p><button type="button" onClick={fecharPixModal} className="pix-error-btn pix-submit">Fechar</button></div>}
                         </div>
                     </div>
-                )
-            }
+                </div>
+            )}
         </div >
     )
 }

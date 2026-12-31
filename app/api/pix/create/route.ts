@@ -1,10 +1,20 @@
 import { NextRequest, NextResponse } from "next/server"
 import { execute } from "@/lib/db"
-import { createCaktoPayment, getCaktoOfferId } from "@/lib/cakto"
+import { createCaktoPayment, getCaktoAccessToken, getCaktoOfferId } from "@/lib/cakto"
 import { isValidCpf, normalizeBrazilianPhone } from "@/lib/cakto-client"
 import QRCode from "qrcode"
 
 type CreatePixRequest = { name?: unknown; email?: unknown; phone?: unknown; cpf?: unknown; fingerprint?: unknown; amount?: unknown; product?: unknown }
+
+export async function GET() {
+  try {
+    await getCaktoAccessToken()
+    return NextResponse.json({ ready: true })
+  } catch (error) {
+    console.warn("Não foi possível preparar a autenticação Pix antecipadamente:", error)
+    return NextResponse.json({ ready: false }, { status: 503 })
+  }
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -37,14 +47,15 @@ export async function POST(request: NextRequest) {
       console.error("Resposta Cakto sem id ou código Pix:", payment)
       return NextResponse.json({ error: "Resposta inválida da Cakto ao gerar o Pix." }, { status: 502 })
     }
-    const qrCodeBase64 = await QRCode.toDataURL(copyPaste, { width: 256, margin: 1 })
-
-    await execute(
-      `INSERT INTO customers (email, name, transaction_id, status, amount_cents)
-       VALUES ($1, $2, $3, 'pending', $4)
-       ON CONFLICT (transaction_id) DO NOTHING`,
-      [email, name, transactionId, Math.round(amount * 100)]
-    )
+    const [qrCodeBase64] = await Promise.all([
+      QRCode.toDataURL(copyPaste, { width: 256, margin: 1 }),
+      execute(
+        `INSERT INTO customers (email, name, transaction_id, status, amount_cents)
+         VALUES ($1, $2, $3, 'pending', $4)
+         ON CONFLICT (transaction_id) DO NOTHING`,
+        [email, name, transactionId, Math.round(amount * 100)]
+      ),
+    ])
 
     return NextResponse.json({
       transactionId,
