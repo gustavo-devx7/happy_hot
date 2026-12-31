@@ -28,7 +28,7 @@ function parseModel(body: Record<string, unknown>) {
   if (
     name.length < 2 || name.length > 120 ||
     !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 80 ||
-    ["mel-santos", "outra-modelo"].includes(slug) ||
+    slug === "outra-modelo" ||
     handle.length > 120 || bio.length > 1000 ||
     !coverImage.startsWith("/") || coverImage.includes("..") || coverImage.startsWith("//") ||
     !photos || !videos || photos.length + videos.length > 300
@@ -62,7 +62,7 @@ export async function POST(request: NextRequest) {
 export async function GET() {
   if (!await getAdminSession()) return NextResponse.json({ error: "Não autorizado." }, { status: 401 })
   await ensureModelProfilesTable()
-  const models = await query(`SELECT * FROM model_profiles ORDER BY created_at DESC`)
+  const models = await query(`SELECT id, name, slug, handle, cover_image, photo_count, video_count, bio, media, is_published FROM model_profiles ORDER BY created_at DESC`)
   return NextResponse.json(models)
 }
 

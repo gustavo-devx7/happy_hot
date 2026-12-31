@@ -29,7 +29,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   }
   const photoItems = parse(photos, "foto")
   const videoItems = parse(videos, "video")
-  if (!name || name.length > 120 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 80 || ["mel-santos", "outra-modelo"].includes(slug) || handle.length > 120 || bio.length > 1000 || !coverImage.startsWith("/") || coverImage.startsWith("//") || coverImage.includes("..") || !photoItems || !videoItems || photoItems.length + videoItems.length > 300) {
+  if (!name || name.length > 120 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 80 || slug === "outra-modelo" || handle.length > 120 || bio.length > 1000 || !coverImage.startsWith("/") || coverImage.startsWith("//") || coverImage.includes("..") || !photoItems || !videoItems || photoItems.length + videoItems.length > 300) {
     return NextResponse.json({ error: "Revise os dados e os caminhos das mídias." }, { status: 400 })
   }
   try {
