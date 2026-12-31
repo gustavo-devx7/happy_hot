@@ -228,7 +228,7 @@ export function AdminDashboard({ data }: { data: AdminDashboardData }) {
           .replace(".", ",")
 
   return (
-    <Tabs defaultValue="visao-geral" className="gap-6">
+    <Tabs defaultValue="visao-geral" className="gap-6" style={{ gap: 24 }}>
       {/* ── nav ── */}
       <TabsList
         className="h-auto w-fit gap-3 rounded-none bg-transparent p-0"
