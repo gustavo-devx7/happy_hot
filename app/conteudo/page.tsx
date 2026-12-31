@@ -594,7 +594,7 @@ export default function PrivacyPage() {
                 <section className="hh-faq" aria-labelledby="hh-faq-title"><div className="hh-faq-intro"><span className="hh-kicker">TUDO BEM EXPLICADO</span><h2 id="hh-faq-title">Ficou com<br />alguma dúvida?</h2><p>Respondemos as perguntas mais comuns por aqui.</p></div><div className="hh-faq-list">{faqItems.map((item, index) => <div key={item.q} className={`hh-faq-item ${openFaq === index ? "is-open" : ""}`}><button aria-expanded={openFaq === index} onClick={() => setOpenFaq(openFaq === index ? null : index)}><span>{item.q}</span><i aria-hidden="true">{openFaq === index ? "−" : "+"}</i></button><div className="hh-faq-answer">{item.a}</div></div>)}</div></section>
             </main>
             <ActivityToasts disabled={pixModalOpen} onOpenPix={() => abrirPixDireto("Acesso completo", 19.90)} />
-            <footer className="hh-footer"><a className="hh-brand" href="#inicio"><span className="hh-brand-mark">h</span><span>happy <b>hot</b></span></a><span>Conteúdo exclusivo para maiores de 18 anos.</span><span>© {new Date().getFullYear()} Happy Hot</span></footer>
+            <footer className="hh-footer"><a className="hh-brand" href="#inicio"><span className="hh-brand-mark" aria-hidden="true"><img src="/images/happy-hot-icon.png" alt="" /></span><span>happy <b>hot</b></span></a><span>Conteúdo exclusivo para maiores de 18 anos.</span><span>© {new Date().getFullYear()} Happy Hot</span></footer>
             {/* PIX Modal */}
             {pixModalOpen && (
                 <div className="pix-overlay pix-roxo" onClick={(event) => event.target === event.currentTarget && fecharPixModal()} onKeyDown={(event) => event.key === "Escape" && fecharPixModal()}>

@@ -9,6 +9,19 @@ import { ThemeProvider } from "@/components/theme-provider";
 
 export const metadata: Metadata = {
   title: "Happy Hot",
+  icons: {
+    icon: [
+      { url: "/icons/happy-hot-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/happy-hot-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    shortcut: "/icons/happy-hot-192.png",
+    apple: [{ url: "/icons/happy-hot-apple-180.png", sizes: "180x180", type: "image/png" }],
+  },
+  appleWebApp: {
+    capable: true,
+    title: "Happy Hot",
+    statusBarStyle: "black-translucent",
+  },
   description: "Clique e venha ver a surpresa que preparei para você!",
 };
 
