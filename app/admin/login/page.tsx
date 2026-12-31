@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation"
 import { loginAdmin } from "@/app/admin/actions"
 import { getAdminSession } from "@/lib/admin-session"
+import { ui } from "@/app/admin/fonts"
+import { AdminPasswordField } from "./password-field"
 import styles from "./admin-login.module.css"
 
 export const dynamic = "force-dynamic"
@@ -17,11 +19,11 @@ export default async function AdminLoginPage({
   const error = Array.isArray(rawError) ? rawError[0] : rawError
 
   return (
-    <main className={styles.page}>
+    <main className={`${styles.page} ${ui.variable}`}>
       <section className={styles.card}>
         <div className={styles.intro}>
           <div>
-            <img src="/images/happy-hot-logo.svg" alt="Happy Hot Admin" className={styles.logo} />
+            <img src="/images/happy-hot-logo-admin.svg" alt="Happy Hot Admin" className={styles.logo} />
             <h1>Visão completa de clientes, receita e recorrência.</h1>
             <p>Entradas consolidadas por e-mail, com primeiro e último pagamento, faturamento total e status de acesso.</p>
           </div>
@@ -39,14 +41,7 @@ export default async function AdminLoginPage({
 
             <form action={loginAdmin} className={styles.form}>
               <label htmlFor="admin-password">Senha</label>
-              <input
-                id="admin-password"
-                required
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                placeholder="Digite a senha do admin"
-              />
+              <AdminPasswordField />
               {error && <p className={styles.error} role="alert">Senha inválida. Tente novamente.</p>}
               <button type="submit" className={styles.submit}>Entrar no painel</button>
             </form>

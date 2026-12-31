@@ -4,6 +4,7 @@
   place-items: center;
   padding: 48px 24px;
   background: radial-gradient(circle at 18% 8%, rgba(132, 39, 174, .22), transparent 32%), linear-gradient(180deg, #100a13 0%, #1a1020 43%, #f5f4f7 43.1%, #f5f4f7 100%);
+  font-family: var(--font-ui), system-ui, sans-serif;
 }
 .card {
   display: grid;
@@ -36,12 +37,19 @@
 .formContent h2 { margin: 0; color: #211a24; font-size: 34px; font-weight: 600; line-height: 1.15; letter-spacing: -.035em; }
 .description { margin: 12px 0 30px; color: #716a75; font-size: 14px; line-height: 1.65; }
 .form { display: grid; gap: 16px; }
-.form label { display: grid; gap: 8px; color: #302a33; font-size: 13px; font-weight: 600; }
-.form input { width: 100%; height: 52px; padding: 0 15px; border: 1px solid #e1dce4; border-radius: 13px; outline: none; color: #211a24; background: #fff; font: inherit; font-size: 15px; transition: border-color 150ms ease,box-shadow 150ms ease; }
-.form input:focus { border-color: #8b22ad; box-shadow: 0 0 0 3px rgba(139,34,173,.12); }
+.form label { display: block; margin-bottom: -8px; color: #302a33; font-size: 13px; font-weight: 600; }
+.passwordWrap { position: relative; }
+.passwordInput { width: 100%; height: 52px; padding: 0 52px 0 15px; border: 1px solid #e1dce4; border-radius: 13px; outline: none; color: #211a24; background: #fff; font: inherit; font-size: 15px; transition: border-color 150ms ease,box-shadow 150ms ease; }
+.passwordInput::placeholder { color: #a59ca8; }
+.passwordInput:focus { border-color: #8b22ad; box-shadow: 0 0 0 3px rgba(139,34,173,.12); }
+.passwordToggle { position: absolute; top: 50%; right: 8px; display: grid; width: 38px; height: 38px; place-items: center; padding: 0; border: 0; border-radius: 10px; color: #84778a; background: transparent; cursor: pointer; transform: translateY(-50%); transition: color 150ms ease,background 150ms ease; }
+.passwordToggle:hover { color: #70188d; background: #f4eaf7; }
+.passwordToggle:focus-visible { outline: 2px solid #8b22ad; outline-offset: 1px; }
+.passwordToggle svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .error { margin: 0; padding: 12px 14px; border: 1px solid #fecaca; border-radius: 12px; color: #b42318; background: #fff1f0; font-size: 13px; }
-.submit { height: 52px; margin-top: 4px; border: 0; border-radius: 13px; color: #fff; background: linear-gradient(110deg,#8516c7,#a10af5); font-size: 14px; font-weight: 700; cursor: pointer; transition: transform 150ms ease,filter 150ms ease; }
+.submit { height: 52px; margin-top: 4px; border: 0; border-radius: 13px; color: #fff; background: linear-gradient(110deg,#8516c7,#a10af5); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: transform 150ms ease,filter 150ms ease; }
 .submit:hover { filter: brightness(1.06); transform: translateY(-1px); }
+.submit:focus-visible { outline: 2px solid #8b22ad; outline-offset: 3px; }
 @media (max-width: 760px) {
   .page { padding: 24px 16px; background: linear-gradient(180deg,#130b17 0%,#211129 30%,#f5f4f7 30.1%,#f5f4f7 100%); }
   .card { grid-template-columns: 1fr; width: min(100%,480px); min-height: 0; border-radius: 22px; }

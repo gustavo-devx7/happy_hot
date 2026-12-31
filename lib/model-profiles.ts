@@ -19,7 +19,9 @@ export function ensureModelProfilesTable() {
         created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
       )
-    `).then(() => undefined).catch((error) => {
+    `).then(async () => {
+      await execute(`CREATE INDEX IF NOT EXISTS model_profiles_published_created_idx ON model_profiles (is_published, created_at DESC)`)
+    }).catch((error) => {
       tableReady = null
       throw error
     })

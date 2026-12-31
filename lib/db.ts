@@ -12,6 +12,9 @@ export function getDb() {
   if (!pool) {
     pool = new Pool({
       connectionString: neonUrl,
+      max: 10,
+      idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: 5_000,
     })
   }
 

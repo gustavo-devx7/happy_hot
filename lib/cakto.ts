@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto"
 
 const API_BASE = "https://api.cakto.com.br/public_api"
+const API_TIMEOUT_MS = 12_000
 
 type CaktoTokenResponse = { access_token?: string; expires_in?: number; scope?: string; error?: string; detail?: string; message?: string }
 type CaktoResponse = {
@@ -33,6 +34,7 @@ export async function getCaktoAccessToken() {
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret }),
     cache: "no-store",
+    signal: AbortSignal.timeout(API_TIMEOUT_MS),
   })
   const data = (await response.json().catch(() => ({}))) as CaktoTokenResponse
   if (!response.ok || !data.access_token) {
@@ -61,6 +63,7 @@ export async function createCaktoPayment(payload: Record<string, unknown>) {
     },
     body: JSON.stringify(payload),
     cache: "no-store",
+    signal: AbortSignal.timeout(API_TIMEOUT_MS),
   })
   const data = (await response.json().catch(() => ({}))) as CaktoResponse
   if (!response.ok) {
