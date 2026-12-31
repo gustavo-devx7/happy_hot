@@ -29,15 +29,20 @@ export default function LazyVideo({
     const containerRef = useRef<HTMLDivElement | null>(null)
     const videoRef = useRef<HTMLVideoElement | null>(null)
     const [shouldLoad, setShouldLoad] = useState(eager)
+    const [isInView, setIsInView] = useState(eager)
 
     useEffect(() => {
         const el = containerRef.current
         if (!el) return
-        if (eager) return
+        if (eager) {
+            setIsInView(true)
+            return
+        }
 
         // Fallback para navegadores sem suporte a IntersectionObserver
         if (typeof IntersectionObserver === "undefined") {
             setShouldLoad(true)
+            setIsInView(true)
             return
         }
 
@@ -46,8 +51,8 @@ export default function LazyVideo({
                 entries.forEach((entry) => {
                     if (entry.isIntersecting) {
                         setShouldLoad(true)
-                        observer.disconnect()
                     }
+                    setIsInView(entry.isIntersecting)
                 })
             },
             { rootMargin, threshold: 0.01 }
@@ -68,13 +73,16 @@ export default function LazyVideo({
         }
 
         video.playsInline = true
-        video.autoplay = true
+        if (!isInView) {
+            video.pause()
+            return
+        }
 
         video.play().catch(() => {
             // Alguns navegadores bloqueiam autoplay até o usuário interagir.
             // Em seguida, o vídeo continua carregando e fica pronto para reprodução.
         })
-    }, [shouldLoad, src])
+    }, [isInView, shouldLoad, src])
 
     return (
         <div
@@ -86,13 +94,13 @@ export default function LazyVideo({
                 <video
                     ref={videoRef}
                     src={src}
-                    preload="auto"
                     playsInline
                     muted
-                    autoPlay
                     loop
                     style={style}
                     {...videoProps}
+                    preload={isInView ? "auto" : "none"}
+                    autoPlay={false}
                 />
             ) : (
                 <div style={{ width: "100%", height: "100%", background: "#0d1117", ...style }} />

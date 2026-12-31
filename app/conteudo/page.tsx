@@ -81,6 +81,8 @@ function ActivityToasts({ disabled, onOpenPix }: { disabled: boolean; onOpenPix:
                 }
                 let modelDeck: ActivityModel[] = []
                 let lastModelId: number | null = null
+                let messageDeck: typeof activityMessages = []
+                let lastMessage: typeof activityMessages[number] | null = null
                 let firstToast = true
                 const showNext = () => {
                     let model: ActivityModel | undefined
@@ -102,7 +104,19 @@ function ActivityToasts({ disabled, onOpenPix }: { disabled: boolean; onOpenPix:
                         model = modelDeck.shift()!
                     }
                     lastModelId = model.id
-                    const message = activityMessages[Math.floor(Math.random() * activityMessages.length)](model.identifier)
+                    if (messageDeck.length === 0) {
+                        messageDeck = [...activityMessages]
+                        for (let index = messageDeck.length - 1; index > 0; index--) {
+                            const swapIndex = Math.floor(Math.random() * (index + 1))
+                            ;[messageDeck[index], messageDeck[swapIndex]] = [messageDeck[swapIndex], messageDeck[index]]
+                        }
+                        if (messageDeck.length > 1 && messageDeck[0] === lastMessage) {
+                            ;[messageDeck[0], messageDeck[1]] = [messageDeck[1], messageDeck[0]]
+                        }
+                    }
+                    const nextMessage = messageDeck.shift()!
+                    lastMessage = nextMessage
+                    const message = nextMessage(model.identifier)
 
                     setNotice({ ...model, message, key: Date.now() })
                     hideTimer = window.setTimeout(() => setNotice(null), 4200)

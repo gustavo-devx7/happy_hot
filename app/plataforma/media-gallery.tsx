@@ -12,6 +12,55 @@ export type GalleryMedia = {
   duration?: string;
 };
 
+function MediaTile({ item, index, onOpen }: { item: GalleryMedia; index: number; onOpen: () => void }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [shouldLoadVideo, setShouldLoadVideo] = useState(false);
+  const [videoReady, setVideoReady] = useState(item.type !== "video");
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || shouldLoadVideo) return;
+    if (!("IntersectionObserver" in window)) {
+      setShouldLoadVideo(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setShouldLoadVideo(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: "220px 0px" });
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, [shouldLoadVideo]);
+
+  return (
+    <button className={styles.tile} type="button" onClick={onOpen} aria-label={`Abrir ${item.type === "video" ? "vídeo" : "foto"} ${index + 1}`}>
+      {item.type === "foto" ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={item.src} alt="" loading="lazy" decoding="async" />
+      ) : item.thumbnail ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={item.thumbnail} alt="" loading="lazy" decoding="async" onLoad={() => setVideoReady(true)} onError={() => setVideoReady(true)} />
+      ) : (
+        <video
+          ref={videoRef}
+          src={shouldLoadVideo ? item.src : undefined}
+          muted
+          playsInline
+          preload={shouldLoadVideo ? "metadata" : "none"}
+          onLoadedData={() => setVideoReady(true)}
+          onError={() => setVideoReady(true)}
+        />
+      )}
+      {item.type === "video" && !videoReady && <span className={styles.videoSkeleton} aria-hidden="true" />}
+      {item.type === "video" && <span className={styles.play}><IconPlay /></span>}
+      {item.type === "video" && item.duration && <span className={styles.duration}>{item.duration}</span>}
+    </button>
+  );
+}
+
 type Filter = "todos" | "foto" | "video";
 
 const IconBack = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7" /></svg>;
@@ -19,9 +68,73 @@ const IconAll = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3
 const IconPhoto = () => <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="m21 15-5-5L5 21" /></svg>;
 const IconVideo = () => <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="13" height="14" rx="3" /><path d="m16 10 5-3v10l-5-3z" /></svg>;
 const IconPlay = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 10 6-10 6z" /></svg>;
+const IconPause = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg>;
 const IconClose = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12" /></svg>;
 const IconPrev = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>;
 const IconNext = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>;
+
+function formatVideoTime(seconds: number) {
+  if (!Number.isFinite(seconds)) return "0:00";
+  const minutes = Math.floor(seconds / 60);
+  const remainder = Math.floor(seconds % 60).toString().padStart(2, "0");
+  return `${minutes}:${remainder}`;
+}
+
+function ViewerVideo({ src }: { src: string }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+
+  async function togglePlayback() {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) {
+      try {
+        await video.play();
+      } catch {
+        setPlaying(false);
+      }
+    } else {
+      video.pause();
+    }
+  }
+
+  return (
+    <div className={styles.videoPlayer}>
+      <video
+        ref={videoRef}
+        src={src}
+        autoPlay
+        playsInline
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
+        onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
+      />
+      <div className={styles.videoControls}>
+        <button type="button" className={styles.videoPlayPause} onClick={togglePlayback} aria-label={playing ? "Pausar vídeo" : "Reproduzir vídeo"}>
+          {playing ? <IconPause /> : <IconPlay />}
+        </button>
+        <input
+          className={styles.videoProgress}
+          type="range"
+          min="0"
+          max={duration || 0}
+          step="0.1"
+          value={Math.min(currentTime, duration || 0)}
+          aria-label="Progresso do vídeo"
+          onChange={(event) => {
+            const nextTime = Number(event.target.value);
+            if (videoRef.current) videoRef.current.currentTime = nextTime;
+            setCurrentTime(nextTime);
+          }}
+        />
+        <span className={styles.videoTime}>{formatVideoTime(currentTime)} / {formatVideoTime(duration)}</span>
+      </div>
+    </div>
+  );
+}
 
 const filterItems: { id: Filter; label: string; icon: typeof IconAll }[] = [
   { id: "todos", label: "Tudo", icon: IconAll },
@@ -98,22 +211,7 @@ export default function MediaGallery({ name, media }: { name: string; media: Gal
         {filtered.length ? (
           <section className={styles.grid} aria-label={`Conteúdo de ${name}`}>
             {filtered.map((item, index) => (
-              <button
-                className={styles.tile}
-                key={`${item.src}-${index}`}
-                type="button"
-                onClick={() => setActive(item)}
-                aria-label={`Abrir ${item.type === "video" ? "vídeo" : "foto"} ${index + 1}`}
-              >
-                {item.thumbnail || item.type === "foto" ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={item.thumbnail || item.src} alt="" loading="lazy" decoding="async" />
-                ) : (
-                  <video src={item.src} muted playsInline preload="metadata" />
-                )}
-                {item.type === "video" && <span className={styles.play}><IconPlay /></span>}
-                {item.type === "video" && item.duration && <span className={styles.duration}>{item.duration}</span>}
-              </button>
+              <MediaTile key={`${item.src}-${index}`} item={item} index={index} onOpen={() => setActive(item)} />
             ))}
           </section>
         ) : (
@@ -140,7 +238,7 @@ export default function MediaGallery({ name, media }: { name: string; media: Gal
             onPointerCancel={() => { pointerStart.current = null; }}
           >
             {active.type === "video" ? (
-              <video src={active.src} controls autoPlay playsInline />
+              <ViewerVideo src={active.src} />
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={active.src} alt={active.title || `Foto de ${name}`} />
