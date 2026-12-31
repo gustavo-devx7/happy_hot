@@ -1,7 +1,7 @@
 "use client"
 
 /* eslint-disable @next/next/no-img-element */
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type TransitionEvent as ReactTransitionEvent } from "react"
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type TransitionEvent as ReactTransitionEvent, type WheelEvent as ReactWheelEvent } from "react"
 import LazyVideo from "@/components/lazy-video"
 import CaktoCardForm from "@/components/cakto-card-form"
 import SvgIcone from "@/components/svg-icone"
@@ -29,8 +29,23 @@ const popupImages = ["/images/popup1.webp", "/images/popup2.webp", "/images/popu
 function PopupCarousel() {
     const [activeImage, setActiveImage] = useState(0)
     const touchStartX = useRef<number | null>(null)
+    const wheelDistance = useRef(0)
+    const wheelLatched = useRef(false)
+    const wheelResetTimer = useRef<number | null>(null)
     const showImage = (index: number) => setActiveImage((index + popupImages.length) % popupImages.length)
     const moveImage = (direction: number) => setActiveImage((current) => (current + direction + popupImages.length) % popupImages.length)
+    const handleWheel = (event: ReactWheelEvent<HTMLDivElement>) => {
+        const distance = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.shiftKey ? event.deltaY : 0
+        if (!distance) return
+        event.preventDefault()
+        wheelDistance.current += distance
+        if (!wheelLatched.current && Math.abs(wheelDistance.current) >= 45) {
+            moveImage(wheelDistance.current > 0 ? 1 : -1)
+            wheelLatched.current = true
+        }
+        if (wheelResetTimer.current !== null) window.clearTimeout(wheelResetTimer.current)
+        wheelResetTimer.current = window.setTimeout(() => { wheelDistance.current = 0; wheelLatched.current = false }, 90)
+    }
 
     useEffect(() => {
         const timer = window.setInterval(() => setActiveImage((current) => (current + 1) % popupImages.length), 4600)
@@ -38,7 +53,7 @@ function PopupCarousel() {
     }, [])
 
     return (
-        <div className="pix-cover-carousel" role="group" aria-label="Fotos de prévia" onPointerDown={(event) => { touchStartX.current = event.clientX }} onPointerUp={(event) => { if (touchStartX.current !== null) { const difference = event.clientX - touchStartX.current; if (Math.abs(difference) > 38) moveImage(difference < 0 ? 1 : -1) } touchStartX.current = null }} onPointerCancel={() => { touchStartX.current = null }}>
+        <div className="pix-cover-carousel" onWheel={handleWheel} role="group" aria-label="Fotos de prévia" onPointerDown={(event) => { touchStartX.current = event.clientX }} onPointerUp={(event) => { if (touchStartX.current !== null) { const difference = event.clientX - touchStartX.current; if (Math.abs(difference) > 38) moveImage(difference < 0 ? 1 : -1) } touchStartX.current = null }} onPointerCancel={() => { touchStartX.current = null }}>
             {popupImages.map((src, index) => <img key={src} className={`pix-cover-photo ${index === activeImage ? "is-active" : ""}`} src={src} alt="" aria-hidden="true" />)}
             <button className="pix-cover-nav is-previous" type="button" aria-label="Foto anterior" onClick={() => moveImage(-1)}>‹</button>
             <button className="pix-cover-nav is-next" type="button" aria-label="Próxima foto" onClick={() => moveImage(1)}>›</button>
@@ -54,6 +69,9 @@ function BannerCarousel() {
     const [animateTrack, setAnimateTrack] = useState(true)
     const pointerStart = useRef<{ x: number; width: number; pointerId: number } | null>(null)
     const suppressClick = useRef(false)
+    const wheelDistance = useRef(0)
+    const wheelLatched = useRef(false)
+    const wheelResetTimer = useRef<number | null>(null)
     const totalSlides = bannerImages.length * 3
     const activeDot = ((carouselIndex % bannerImages.length) + bannerImages.length) % bannerImages.length
 
@@ -98,6 +116,19 @@ function BannerCarousel() {
         }
     }
 
+    const handleWheel = (event: ReactWheelEvent<HTMLDivElement>) => {
+        const distance = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.shiftKey ? event.deltaY : 0
+        if (!distance) return
+        event.preventDefault()
+        wheelDistance.current += distance
+        if (!wheelLatched.current && Math.abs(wheelDistance.current) >= 45) {
+            setCarouselIndex((current) => current + (wheelDistance.current > 0 ? 1 : -1))
+            wheelLatched.current = true
+        }
+        if (wheelResetTimer.current !== null) window.clearTimeout(wheelResetTimer.current)
+        wheelResetTimer.current = window.setTimeout(() => { wheelDistance.current = 0; wheelLatched.current = false }, 90)
+    }
+
     const selectDot = (target: number) => {
         const forward = (target - activeDot + bannerImages.length) % bannerImages.length
         const shift = forward > bannerImages.length / 2 ? forward - bannerImages.length : forward
@@ -105,7 +136,7 @@ function BannerCarousel() {
     }
 
     return (
-        <div className="hh-feature-banner">
+        <div className="hh-feature-banner" onWheel={handleWheel}>
             <div
                 className={`hh-carousel-viewport ${isDragging ? "is-dragging" : ""}`}
                 role="region"
