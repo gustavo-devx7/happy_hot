@@ -3,7 +3,7 @@ import { execute, query } from "@/lib/db"
 import { getAdminSession } from "@/lib/admin-session"
 import { ensureModelProfilesTable } from "@/lib/model-profiles"
 
-type MediaItem = { type: "foto" | "video"; src: string; title: string }
+type MediaItem = { type: "foto" | "video"; src: string; title?: string }
 
 function parseLines(value: unknown, type: MediaItem["type"]): MediaItem[] | null {
   if (typeof value !== "string") return null
@@ -12,7 +12,8 @@ function parseLines(value: unknown, type: MediaItem["type"]): MediaItem[] | null
   for (const line of lines) {
     const [src, ...titleParts] = line.split("|").map((part) => part.trim())
     if (!src || !src.startsWith("/") || src.includes("..") || src.startsWith("//")) return null
-    items.push({ type, src, title: titleParts.join("|") || "Conteúdo exclusivo" })
+    const title = titleParts.join("|")
+    items.push({ type, src, ...(title ? { title } : {}) })
   }
   return items
 }

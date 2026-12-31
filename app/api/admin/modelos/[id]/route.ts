@@ -24,7 +24,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     })) return null
     return lines.map((line) => {
       const [src, ...title] = line.split("|").map((v) => v.trim())
-      return { type, src, title: title.join("|") || "Conteúdo exclusivo" }
+      const itemTitle = title.join("|")
+      return { type, src, ...(itemTitle ? { title: itemTitle } : {}) }
     })
   }
   const photoItems = parse(photos, "foto")

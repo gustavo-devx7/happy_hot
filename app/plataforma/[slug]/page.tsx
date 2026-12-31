@@ -8,10 +8,10 @@ export const dynamic = "force-dynamic"
 export default async function ModelPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   await ensureModelProfilesTable()
-  const model = await queryOne<{ name: string; handle: string; bio: string; media: ModelMedia[] }>(
-    `SELECT name, handle, bio, media FROM model_profiles WHERE slug = $1 AND is_published = TRUE`,
+  const model = await queryOne<{ name: string; media: ModelMedia[] }>(
+    `SELECT name, media FROM model_profiles WHERE slug = $1 AND is_published = TRUE`,
     [slug]
   )
   if (!model) notFound()
-  return <ModelGallery name={model.name} handle={model.handle} bio={model.bio} media={model.media ?? []} />
+  return <ModelGallery name={model.name} media={model.media ?? []} />
 }
