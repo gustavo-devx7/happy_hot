@@ -7,6 +7,7 @@ import { Moon, Sun } from "lucide-react"
 import { logoutAdmin } from "@/app/admin/actions"
 import { AdminDashboard } from "@/app/admin/(protected)/admin-dashboard"
 import type { AdminDashboardData } from "@/lib/admin-metrics"
+import styles from "./admin-page-client.module.css"
 
 // ─── ThemeToggle ──────────────────────────────────────────────────────────────
 
@@ -45,10 +46,10 @@ export function AdminPageClient({
   return (
     <main className="min-h-screen" style={{ background: "var(--background)" }}>
       <header className="border-b" style={{ background: "var(--card)", borderColor: "var(--border)" }}>
-        <div className="mx-auto flex w-full max-w-[1480px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-10">
-          <div className="flex items-center gap-6" style={{ gap: 24 }}>
+        <div className={styles.headerInner}>
+          <div className={styles.brandNav}>
             <img src="/images/happy-hot-logo.svg" alt="Happy Hot Admin" className="h-7 w-32 object-contain object-left" />
-            <nav aria-label="Principal" className="flex items-center gap-3 text-sm" style={{ gap: 12 }}>
+            <nav aria-label="Principal" className={styles.navigation}>
               <Link href="/admin" aria-current="page" className={`rounded-md px-3 py-1.5 font-medium ${focus}`} style={{ background: "var(--accent)", color: "var(--accent-foreground)" }}>
                 Painel
               </Link>
@@ -57,7 +58,7 @@ export function AdminPageClient({
               </Link>
             </nav>
           </div>
-          <div className="flex items-center gap-2">
+          <div className={styles.controls}>
             <ThemeToggle />
             <form action={logoutAdmin}>
               <button type="submit" className={`inline-flex h-9 items-center rounded-lg border border-[var(--border)] px-4 text-sm font-medium transition hover:bg-[var(--muted)] ${focus}`}>
@@ -68,8 +69,8 @@ export function AdminPageClient({
         </div>
       </header>
 
-      <div className="mx-auto w-full max-w-[1480px] px-4 py-8 sm:px-6 lg:px-10" style={{ paddingTop: 32, paddingBottom: 32 }}>
-        <div className="flex flex-col gap-8" style={{ gap: 32 }}>
+      <div className={styles.content}>
+        <div className={styles.contentStack}>
           <div>
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl" style={{ color: "var(--foreground)" }}>Painel</h1>
             <p className="mt-1 text-sm" style={{ color: "var(--muted-foreground)" }}>
