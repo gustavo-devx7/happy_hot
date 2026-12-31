@@ -3,6 +3,7 @@
 import { useState } from "react"
 import type { ManagedModel } from "./page"
 import styles from "./model-manager.module.css"
+import { modelMediaPath } from "@/lib/model-media-path"
 
 type FormModel = { name: string; slug: string; handle: string; coverFile: string; bio: string; photoCount: number; videoCount: number; isPublished: boolean }
 const emptyForm: FormModel = { name: "", slug: "", handle: "", coverFile: "", bio: "", photoCount: 0, videoCount: 0, isPublished: true }
@@ -42,14 +43,14 @@ export default function ModelManager({ initialModels }: { initialModels: Managed
       if (form.photoCount + form.videoCount > 300) {
         throw new Error("O limite é de 300 arquivos por modelo.")
       }
-      const photos = Array.from({ length: form.photoCount }, (_, index) => `/images/${form.slug}/f${index + 1}.webp`).join("\n")
-      const videos = Array.from({ length: form.videoCount }, (_, index) => `/media/${form.slug}/v${index + 1}.mp4`).join("\n")
+      const photos = Array.from({ length: form.photoCount }, (_, index) => `/modelos/${form.slug}/f${index + 1}.webp`).join("\n")
+      const videos = Array.from({ length: form.videoCount }, (_, index) => `/modelos/${form.slug}/v${index + 1}.mp4`).join("\n")
       const response = await fetch(editing ? `/api/admin/modelos/${editing}` : "/api/admin/modelos", {
         method: editing ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...form,
-          coverImage: `/images/${form.slug}/${form.coverFile.trim() || "f1.webp"}`,
+          coverImage: `/modelos/${form.slug}/${form.coverFile.trim() || "f1.webp"}`,
           photos,
           videos,
         }),
@@ -88,7 +89,7 @@ export default function ModelManager({ initialModels }: { initialModels: Managed
         {models.map((model) => (
           <article key={model.id} className="flex items-center gap-4 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={model.cover_image} alt={`Capa de ${model.name}`} className="h-16 w-14 rounded-md object-cover" />
+            <img src={modelMediaPath(model.cover_image, model.slug)} alt={`Capa de ${model.name}`} className="h-16 w-14 rounded-md object-cover" />
             <div className="min-w-0 flex-1">
               <p className="font-medium">{model.name}</p>
               <p className="truncate text-xs text-[var(--muted-foreground)]">/{model.slug}, {model.photo_count} fotos, {model.video_count} vídeos, {model.is_published ? "publicada" : "oculta"}</p>
@@ -108,13 +109,13 @@ export default function ModelManager({ initialModels }: { initialModels: Managed
         <label className={styles.field}>Nome<input required minLength={2} maxLength={120} className={inputClass} value={form.name ?? ""} onChange={(e) => update("name", e.target.value)} /></label>
         <label className={styles.field}>Slug da página<input required maxLength={80} pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="nome-da-modelo" className={inputClass} value={form.slug ?? ""} onChange={(e) => update("slug", e.target.value.toLowerCase())} /></label>
         <label className={styles.field}>Usuário / identificador<input maxLength={120} className={inputClass} value={form.handle ?? ""} onChange={(e) => update("handle", e.target.value)} /></label>
-        <label className={styles.field}>Capa personalizada (opcional)<span className={styles.coverPath}><span className={styles.coverPrefix}>/images/{form.slug || "slug"}/</span><input aria-label="Arquivo da capa" placeholder="f1.webp" className={styles.coverFile} value={form.coverFile ?? ""} onChange={(e) => update("coverFile", e.target.value.replace(/[\\/]/g, ""))} /></span><span className={styles.help}>A rota acompanha o slug. Escolha apenas o arquivo; vazio usa f1.webp.</span></label>
+        <label className={styles.field}>Capa personalizada (opcional)<span className={styles.coverPath}><span className={styles.coverPrefix}>/modelos/{form.slug || "slug"}/</span><input aria-label="Arquivo da capa" placeholder="f1.webp" className={styles.coverFile} value={form.coverFile ?? ""} onChange={(e) => update("coverFile", e.target.value.replace(/[\\/]/g, ""))} /></span><span className={styles.help}>A rota acompanha o slug. Escolha apenas o arquivo; vazio usa f1.webp.</span></label>
         <label className={styles.field}>Descrição<textarea maxLength={1000} rows={3} className={inputClass} value={form.bio ?? ""} onChange={(e) => update("bio", e.target.value)} /></label>
         <div className={styles.countGrid}>
           <label className={styles.field}>Quantidade de fotos<input type="number" min={1} max={300} step={1} className={inputClass} value={form.photoCount ?? 0} onChange={(e) => update("photoCount", Math.max(0, Number(e.target.value) || 0))} /><span className={styles.help}>f1.webp até f{Math.max(1, form.photoCount ?? 0)}.webp</span></label>
           <label className={styles.field}>Quantidade de vídeos<input type="number" min={0} max={300} step={1} className={inputClass} value={form.videoCount ?? 0} onChange={(e) => update("videoCount", Math.max(0, Number(e.target.value) || 0))} /><span className={styles.help}>{form.videoCount ? `v1.mp4 até v${form.videoCount}.mp4` : "Sem vídeos"}</span></label>
         </div>
-        <p className={styles.help}>Fotos: /images/{form.slug || "slug"}/f1.webp · Vídeos: /media/{form.slug || "slug"}/v1.mp4</p>
+        <p className={styles.help}>Fotos: /modelos/{form.slug || "slug"}/f1.webp · Vídeos: /modelos/{form.slug || "slug"}/v1.mp4</p>
         <label className={styles.checkbox}><input type="checkbox" checked={form.isPublished ?? true} onChange={(e) => update("isPublished", e.target.checked)} /> Publicada na plataforma</label>
         {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
         <button disabled={saving} className="w-full rounded-lg bg-purple-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-purple-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:opacity-60">{saving ? "Salvando…" : editing ? "Salvar alterações" : "Cadastrar modelo"}</button>

@@ -131,9 +131,9 @@ export default function WhatsappPage() {
   );
   const sampleScript = useMemo<ScriptMessage[]>(
     () => [
-      { kind: "photo", src: "/images/mel-santos/f13.webp", delayMs: 900 },
-      { kind: "photo", src: "/images/mel-santos/f2.webp", delayMs: 1100 },
-      { kind: "photo", src: "/images/mel-santos/f26.webp", delayMs: 1100 },
+      { kind: "photo", src: "/modelos/modelo1/f13.webp", delayMs: 900 },
+      { kind: "photo", src: "/modelos/modelo1/f2.webp", delayMs: 1100 },
+      { kind: "photo", src: "/modelos/modelo1/f26.webp", delayMs: 1100 },
       {
         kind: "text",
         text: "Vou te mandar um áudio, mas escuta sozinho, me promete? Aumenta o volume kkk",
@@ -351,7 +351,7 @@ export default function WhatsappPage() {
           </button>
           <div className="wa-avatar">
             <Image
-              src="/images/perfilModelo.jpg"
+              src="/modelos/modelo1/perfil.webp"
               alt="Melissa Santos"
               width={48}
               height={48}

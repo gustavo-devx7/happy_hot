@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation"
 import { queryOne } from "@/lib/db"
 import { ensureModelProfilesTable } from "@/lib/model-profiles"
+import { modelMediaPath } from "@/lib/model-media-path"
 import ModelGallery, { type ModelMedia } from "./model-gallery"
 
 export const dynamic = "force-dynamic"
@@ -13,5 +14,6 @@ export default async function ModelPage({ params }: { params: Promise<{ slug: st
     [slug]
   )
   if (!model) notFound()
-  return <ModelGallery name={model.name} media={model.media ?? []} />
+  const media = (model.media ?? []).map((item) => ({ ...item, src: modelMediaPath(item.src, slug) }))
+  return <ModelGallery name={model.name} media={media} />
 }

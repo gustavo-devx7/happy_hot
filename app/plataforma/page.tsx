@@ -1,5 +1,6 @@
 import { query } from "@/lib/db"
 import { ensureModelProfilesTable } from "@/lib/model-profiles"
+import { modelMediaPath } from "@/lib/model-media-path"
 import VitrineClient, { type Modelo } from "./vitrine-client"
 
 export const dynamic = "force-dynamic"
@@ -31,7 +32,7 @@ export default async function PlataformaPage() {
     pasta: `/${row.slug}`,
     totalFotos: row.photo_count,
     totalVideos: row.video_count,
-    foto: row.cover_image,
+    foto: modelMediaPath(row.cover_image, row.slug),
   }))
 
   return <VitrineClient modelos={models} />
